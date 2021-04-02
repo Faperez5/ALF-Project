@@ -1,8 +1,8 @@
+from ApiKeyInformation import apiKey,secretKey
+from ConectionManager import ConectionManager
 from binance.client import Client
 from datetime import datetime
-from ApiKeyInformation import apiKey,secretKey
 import pandas as pd
-from ConectionManager import ConectionManager
 
 class BinancePriceManager():
 
@@ -10,7 +10,10 @@ class BinancePriceManager():
         self.conectionManager = conectionManager
         self.client = Client(api_key=apiKey,api_secret=secretKey)
         self.historicalData = None
+        self.closingPrices = None
         self.updateHistoricalData()
+        self.setInitialClosingPrices()
+
 
     def updateHistoricalData(self):
         candles=self.client.get_klines(symbol=self.conectionManager.coinSymbol.upper(), interval=self.conectionManager.timeInterval)
@@ -21,7 +24,9 @@ class BinancePriceManager():
         candlesDataFrame.pop(11)
         self.historicalData = candlesDataFrame.join(closingTimeDataFrame)
         self.historicalData.set_index('date',inplace=True)
-        self.historicalData.columns=['open','high','low','close','volume','close_time','asset_volume','trade_number','taker_buy_base','taker_buy_quote']
+        self.historicalData.columns=['open','high','low','close',
+                                    'volume','close_time','asset_volume',
+                                    'trade_number','taker_buy_base','taker_buy_quote']
     
     def getClosingTimeFromCandles(self,candlesDataFrame):
         closingTimeStamps=[]
@@ -31,4 +36,8 @@ class BinancePriceManager():
         closingTimeDataFrame=pd.DataFrame(closingTimeStamps)
         closingTimeDataFrame.columns=["date"]
         return closingTimeDataFrame
+    
+    def setInitialClosingPrices(self):
+        closingPricesObject = map(lambda x: float(x) ,self.historicalData["close"])
+        self.closingPrices = pd.DataFrame(closingPricesObject)
 
