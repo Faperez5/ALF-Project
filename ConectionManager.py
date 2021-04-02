@@ -1,6 +1,15 @@
 import websocket
 import json
 
+class ConectionManager:
+
+    def __init__(self):
+        self.messageFromBinance = None
+        self.coinSymbol ="ethusdt"
+        self.timeInterval = "1m"
+        self.socketSource = "wss://stream.binance.com:9443/ws/{}@kline_{}".format(self.coinSymbol,
+                                                                                 self.timeInterval)
+
 def on_open(ws):
     print("Opened conection")
 
@@ -9,14 +18,4 @@ def on_close(ws):
 
 def on_message(ws,message):
     print("recieved message")
-    jsonMessage = json.loads(message)
-
-coinSymbol ="ethusdt"
-timeInterval = "1m"
-socketSource = "wss://stream.binance.com:9443/ws/{}@kline_{}".format(coinSymbol, timeInterval)
-
-ws = websocket.WebSocketApp(socketSource, on_open = on_open, 
-                                            on_close = on_close,
-                                            on_message = on_message)
-ws.run_forever()
-
+    #jsonMessage = json.loads(message)
