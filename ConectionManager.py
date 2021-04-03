@@ -1,7 +1,6 @@
-import websocket
-import json
+from BasicMomentumTradeStategy import BasicMomentumTradeStategy
 from BinancePriceManager import BinancePriceManager
-from TradeStategy import TradeStategy
+import json
 
 class ConectionManager:
 
@@ -20,25 +19,24 @@ def on_close(ws):
 
 def on_message(ws,message):
     jsonMessage = json.loads(message)
-    candleInformation = jsonMessage['k']
-    candelIsClosed = candleInformation['x']
-    if candelIsClosed == True :
-        closePrice = float(candleInformation['c'])
-        print("\tNew price = {}".format(closePrice))
-        binancePriceManager.addNewClosingPrice(closePrice)
-        tradeStategy.updateRSI()
+    newCandle = jsonMessage['k']
+    tradeStategy.manageNewCandle(newCandle)
     print("Current RSI: {}".format(tradeStategy.RSI))
     if tradeStategy.shouldItBuy() == True :
-        print("##### Comprar ######")
+        if tradeStategy.hasAlreadyBought == False:
+            print("##### Comprar ######")
+            tradeStategy.hasAlreadyBought = True
 
-    if tradeStategy.shouldItSell() == True :
-        print("########## Vender ##########3")
+    elif tradeStategy.shouldItSell() == True :
+        if tradeStategy.hasAlreadyBought == False:
+            print("##### Vender ######")
+            tradeStategy.hasAlreadyBought = False
 
 
+            
 conectionManager = ConectionManager()
 binancePriceManager = BinancePriceManager(conectionManager)
-global tradeStategy
-tradeStategy = TradeStategy(binancePriceManager)
+tradeStategy = BasicMomentumTradeStategy(binancePriceManager)
 
 
 

@@ -13,7 +13,6 @@ class BinancePriceManager():
         self.updateHistoricalData()
         self.setInitialClosingPrices()
 
-
     def updateHistoricalData(self):
         candles=self.client.get_klines(symbol=self.conectionManager.coinSymbol.upper(), interval=self.conectionManager.timeInterval)
         candlesDataFrame=pd.DataFrame(candles)
@@ -42,5 +41,3 @@ class BinancePriceManager():
 
     def addNewClosingPrice(self,newPrice):
         self.closingPrices.loc[len(self.closingPrices.index)] = newPrice
-
-

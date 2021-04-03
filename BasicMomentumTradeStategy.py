@@ -1,10 +1,11 @@
 
-class TradeStategy:
+class BasicMomentumTradeStategy:
 
     def __init__(self,binancePriceManager):
         self.binancePriceManager = binancePriceManager
         self.conectionManager = self.binancePriceManager.conectionManager
         self.closingPrices = self.binancePriceManager.closingPrices
+        self.hasAlreadyBought = False
         self.RSIUpperLimit = 70
         self.RSILowerLimit = 30
         self.RSIPeriodsConsidered = 14
@@ -35,6 +36,13 @@ class TradeStategy:
         if self.RSI > self.RSIUpperLimit:
             return True
         return False
+    
+    def manageNewCandle(self,newCandle):
+        candelIsClosed = newCandle['x']
+        if candelIsClosed == True :
+            closePrice = float(newCandle['c'])
+            self.binancePriceManager.addNewClosingPrice(closePrice)
+            self.updateRSI()
     
 
     
