@@ -1,5 +1,7 @@
 import websocket
 import json
+from BinancePriceManager import BinancePriceManager
+from TradeStategy import TradeStategy
 
 class ConectionManager:
 
@@ -17,5 +19,26 @@ def on_close(ws):
     print("Closed conection")
 
 def on_message(ws,message):
-    print("recieved message")
-    #jsonMessage = json.loads(message)
+    jsonMessage = json.loads(message)
+    candleInformation = jsonMessage['k']
+    candelIsClosed = candleInformation['x']
+    if candelIsClosed == True :
+        closePrice = float(candleInformation['c'])
+        print("\tNew price = {}".format(closePrice))
+        binancePriceManager.addNewClosingPrice(closePrice)
+        tradeStategy.updateRSI()
+    print("Current RSI: {}".format(tradeStategy.RSI))
+    if tradeStategy.shouldItBuy() == True :
+        print("##### Comprar ######")
+
+    if tradeStategy.shouldItSell() == True :
+        print("########## Vender ##########3")
+
+
+conectionManager = ConectionManager()
+binancePriceManager = BinancePriceManager(conectionManager)
+global tradeStategy
+tradeStategy = TradeStategy(binancePriceManager)
+
+
+

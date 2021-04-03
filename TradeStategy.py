@@ -8,10 +8,12 @@ class TradeStategy:
         self.RSIUpperLimit = 70
         self.RSILowerLimit = 30
         self.RSIPeriodsConsidered = 14
+        self.RSI = -1
+        self.updateRSI()
 
-    @property
-    def RSI(self):
-        return self.calculateRSI()
+    def updateRSI(self):
+        newRSI =  self.calculateRSI()
+        self.RSI = newRSI
 
     def calculateRSI(self):
         safetyBond = 20
@@ -22,7 +24,7 @@ class TradeStategy:
         ema_down = down.ewm(com = self.RSIPeriodsConsidered, adjust = False).mean()
         rs = ema_up / ema_down
         rsi = 100 - 100 / (1 + rs)
-        return rsi[-1]
+        return rsi.iloc[[-1]].values[0][0]
 
     def shouldItBuy(self):
         if self.RSI < self.RSILowerLimit:

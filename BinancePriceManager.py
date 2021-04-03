@@ -1,5 +1,4 @@
 from ApiKeyInformation import apiKey,secretKey
-from ConectionManager import ConectionManager
 from binance.client import Client
 from datetime import datetime
 import pandas as pd
@@ -40,4 +39,8 @@ class BinancePriceManager():
     def setInitialClosingPrices(self):
         closingPricesObject = map(lambda x: float(x) ,self.historicalData["close"])
         self.closingPrices = pd.DataFrame(closingPricesObject)
+
+    def addNewClosingPrice(self,newPrice):
+        self.closingPrices.loc[len(self.closingPrices.index)] = newPrice
+
 
