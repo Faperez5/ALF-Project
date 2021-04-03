@@ -28,7 +28,7 @@ def on_message(ws,message):
             tradeStategy.hasAlreadyBought = True
 
     elif tradeStategy.shouldItSell() == True :
-        if tradeStategy.hasAlreadyBought == False:
+        if tradeStategy.hasAlreadyBought == True:
             print("##### Vender ######")
             tradeStategy.hasAlreadyBought = False
 
