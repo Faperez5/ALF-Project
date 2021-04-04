@@ -17,8 +17,7 @@ class BasicMomentumTradeStategy:
         self.RSI = newRSI
 
     def calculateRSI(self):
-        safetyBond = 20
-        delta = self.closingPrices.diff()[-self.RSIPeriodsConsidered-safetyBond :]
+        delta = self.binancePriceManager.closingPrices.diff()[-self.RSIPeriodsConsidered:]
         up = delta.clip(lower = 0)
         down = -1*delta.clip(upper = 0)
         ema_up = up.ewm(com = self.RSIPeriodsConsidered, adjust = False).mean()
