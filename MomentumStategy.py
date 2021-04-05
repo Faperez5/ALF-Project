@@ -1,10 +1,10 @@
+from MarketInformation import MarketInformation
 
-class BasicMomentumTradeStategy:
+class MomentumStategy:
 
-    def __init__(self,binancePriceManager):
-        self.binancePriceManager = binancePriceManager
-        self.conectionManager = self.binancePriceManager.conectionManager
-        self.closingPrices = self.binancePriceManager.closingPrices
+    def __init__(self):
+        self.marketInformation = MarketInformation()
+        self.closingPrices = self.marketInformation.closingPrices
         self.hasAlreadyBought = False
         self.RSIUpperLimit = 70
         self.RSILowerLimit = 30
@@ -27,12 +27,12 @@ class BasicMomentumTradeStategy:
         return rsi.iloc[[-1]].values[0][0]
 
     def shouldItBuy(self):
-        if self.RSI < self.RSILowerLimit:
+        if self.RSI < self.RSILowerLimit and self.hasAlreadyBought == False:
             return True
         return False
 
     def shouldItSell(self):
-        if self.RSI > self.RSIUpperLimit:
+        if self.RSI > self.RSIUpperLimit and self.hasAlreadyBought == True:
             return True
         return False
     
@@ -40,7 +40,7 @@ class BasicMomentumTradeStategy:
         candelIsClosed = newCandle['x']
         if candelIsClosed == True :
             closePrice = float(newCandle['c'])
-            self.binancePriceManager.addNewClosingPrice(closePrice)
+            self.marketInformation.addNewClosingPrice(closePrice)
             self.updateRSI()
     
 
