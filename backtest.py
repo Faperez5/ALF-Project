@@ -1,12 +1,10 @@
-from ConectionManager import conectionManager, binancePriceManager,tradeStategy
+from MomentumStategy import MomentumStategy
 import pandas as pd
 
 class Backtest:
     
-    def __init__(self,conectionManager, binancePriceManager,tradeStategy):
-        self.conectionManager = conectionManager
-        self.binancePriceManager = binancePriceManager
-        self.strategy = tradeStategy
+    def __init__(self):
+        self.strategy = MomentumStategy()
         self.dolarsAvailable = 100
         self.cryptoAvailable = 0
         self.backtestDataFrame = pd.DataFrame(columns = ['date', 'closingPrice', 'RSI'
@@ -15,13 +13,13 @@ class Backtest:
         self.setInitialClosingPrices()
     
     def setInitialClosingPrices(self):
-        self.binancePriceManager.closingPrices = pd.DataFrame(columns=["date"])
+        self.strategy.marketInformation.closingPrices = pd.DataFrame(columns=["date"])
         
     def execute(self):
-        for index, row in self.binancePriceManager.historicalData.iterrows():
+        for index, row in self.strategy.marketInformation.historicalData.iterrows():
             closingPrice = float(row["close"])
-            self.binancePriceManager.addNewClosingPrice(closingPrice)
-            if len(self.binancePriceManager.closingPrices.index) <= self.strategy.RSIPeriodsConsidered:
+            self.strategy.marketInformation.addNewClosingPrice(closingPrice)
+            if len(self.strategy.marketInformation.closingPrices.index) <= self.strategy.RSIPeriodsConsidered:
                 continue
             self.executeStrategy(closingPrice)
             wealthInDolars = self.dolarsAvailable + self.cryptoAvailable * closingPrice
@@ -49,6 +47,6 @@ class Backtest:
             self.cryptoAvailable = 0
             self.strategy.hasAlreadyBought = False
 
-backtest = Backtest(conectionManager, binancePriceManager,tradeStategy)
+backtest = Backtest()
 backtest.execute()
 print(backtest.backtestDataFrame)
