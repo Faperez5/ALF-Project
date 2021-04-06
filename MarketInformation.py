@@ -1,8 +1,9 @@
 from ApiKeyInformation import apiKey,secretKey
 from InputInformation import InputInformation
 from binance.client import Client
-from datetime import datetime
+from datetime import datetime, date, timezone
 import pandas as pd
+import dateparser
 
 class MarketInformation():
 
@@ -43,3 +44,22 @@ class MarketInformation():
 
     def addNewClosingPrice(self,newPrice):
         self.closingPrices.loc[len(self.closingPrices.index)] = newPrice
+    
+    def getClosingPricesBetweenDates(self, intialDate, finalDate):
+        finalPrices =[]
+        dateTime1 = dateparser.parse(intialDate)
+        dateTime2 = dateparser.parse(finalDate)
+        timeStamp1 = int(datetime.timestamp(dateTime1) * 1000)
+        timeStamp2 = int(datetime.timestamp(dateTime2) * 1000)
+        timeDurationinHours = (timeStamp2 -timeStamp1) /1000 / 3600
+
+        candles=self.client.get_historical_klines(symbol=self.inputInformation.coinSymbol.upper(), 
+                                            interval=self.inputInformation.timeInterval,
+                                            start_str = str(timeStamp1),
+                                            end_str = str(timeStamp2),
+                                            limit= 1000)
+        for candle in candles:
+            price = float(candle[4])
+            finalPrices.append(price)
+            
+        return finalPrices , timeDurationinHours

@@ -4,7 +4,6 @@ class MomentumStategy:
 
     def __init__(self):
         self.marketInformation = MarketInformation()
-        self.closingPrices = self.marketInformation.closingPrices
         self.hasAlreadyBought = False
         self.RSIUpperLimit = 70
         self.RSILowerLimit = 30
