@@ -1,12 +1,13 @@
 from ApiKeyInformation import apiKey,secretKey
+from InputInformation import InputInformation
 from binance.client import Client
 from datetime import datetime
 import pandas as pd
 
-class BinancePriceManager():
+class MarketInformation():
 
-    def __init__(self, conectionManager):
-        self.conectionManager = conectionManager
+    def __init__(self):
+        self.inputInformation = InputInformation()
         self.client = Client(api_key=apiKey,api_secret=secretKey)
         self.historicalData = None
         self.closingPrices = None
@@ -14,7 +15,8 @@ class BinancePriceManager():
         self.setInitialClosingPrices()
 
     def updateHistoricalData(self):
-        candles=self.client.get_klines(symbol=self.conectionManager.coinSymbol.upper(), interval=self.conectionManager.timeInterval)
+        candles=self.client.get_klines(symbol=self.inputInformation.coinSymbol.upper(), 
+                                            interval=self.inputInformation.timeInterval)
         candlesDataFrame=pd.DataFrame(candles)
 
         closingTimeDataFrame = self.getClosingTimeFromCandles(candlesDataFrame)
