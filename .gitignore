@@ -1,5 +1,7 @@
-#Private Information
+#User defined
 ApiKeyInformation.py
+Plots/
+*.json
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
