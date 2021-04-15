@@ -45,21 +45,24 @@ class MarketInformation:
     def addNewClosingPrice(self,newPrice):
         self.closingPrices.loc[len(self.closingPrices.index)] = newPrice
     
-    def getClosingPricesBetweenDates(self, intialDate, finalDate):
+    def getClosingPricesBetweenDates(self,coin):
         finalPrices =[]
-        dateTime1 = dateparser.parse(intialDate)
-        dateTime2 = dateparser.parse(finalDate)
+        dateTime1 = dateparser.parse(self.inputInformation.initialDate)
+        dateTime2 = dateparser.parse(self.inputInformation.finalDate)
         timeStamp1 = int(datetime.timestamp(dateTime1) * 1000)
         timeStamp2 = int(datetime.timestamp(dateTime2) * 1000)
-        timeDurationinHours = (timeStamp2 -timeStamp1) /1000 / 3600
-
-        candles=self.client.get_historical_klines(symbol=self.inputInformation.coinSymbol.upper(), 
+        print('Downloading info from API')
+        candles=self.client.get_historical_klines(symbol=coin, 
                                             interval=self.inputInformation.timeInterval,
                                             start_str = str(timeStamp1),
                                             end_str = str(timeStamp2),
                                             limit= 1000)
-        for candle in candles:
-            price = float(candle[4])
-            finalPrices.append(price)
+        finalPrices= pd.DataFrame(candles)[4].astype(float)
             
-        return finalPrices , timeDurationinHours
+        return finalPrices
+
+
+
+
+
+
