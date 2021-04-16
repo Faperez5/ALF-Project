@@ -13,7 +13,7 @@ class Backtest:
     def __init__(self):
         self.inputInformation = InputInformation() 
         self.strategy = MomentumStategy()
-        self.MarketInformation=MarketInformation()
+        self.marketInformation=MarketInformation()
         self.closingPrices = pd.DataFrame()
         self.dolarsAvailable = 100
         self.cryptoAvailable = 0
@@ -33,8 +33,6 @@ class Backtest:
             self.executeStrategy(self.minuteprices)
             newPrice = data_with_history
             self.wealthInDolars = self.dolarsAvailable + self.cryptoAvailable * newPrice
-            #tradeInformation = [iteration , newPrice, self.dolarsAvailable, self.cryptoAvailable,self.wealthInDolars]
-            #self.backtestDataFrame.loc[len(self.backtestDataFrame.index)] = tradeInformation
             iteration += 1
 
     def executeStrategy(self,closingPrices):
@@ -61,7 +59,7 @@ class Backtest:
         self.wealthInDolars = 0
         self.strategy.hasAlreadyBought = False
     
-    def netprofit(self):
+    def calculateNetProfit(self):
         self.profits.append(self.wealthInDolars-100)
 
 
@@ -77,14 +75,15 @@ class Backtest:
     
     def executeHistoricalBacktest(self):
         crypto = self.inputInformation.coinSymbol
-        self.closingPrices=self.MarketInformation.getClosingPricesBetweenDates(crypto.upper())
+        self.closingPrices=self.marketInformation.getClosingPricesBetweenDates(crypto.upper())
         print("\nExecuting historical backtest on {}".format(crypto))
         daysToAnalize = self.inputInformation.daysToAnalize
+        minuteinOneDay=1440
         for day in range(daysToAnalize):
-            self.resetCurrency()
-            self.dayprices = self.closingPrices[1440*day:1440*(day+1)]
+            self.resetCurrency()            
+            self.dayprices = self.closingPrices[minuteinOneDay*day:minuteinOneDay*(day+1)]
             self.executeSingleBacktest()
-            self.netprofit()
+            self.calculateNetProfit()
             profit = round(self.wealthInDolars-100,2)
             print("\tDay {} - Profits = {} % ".format(day+1, profit))
     
