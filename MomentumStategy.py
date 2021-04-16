@@ -8,12 +8,12 @@ class MomentumStategy:
         self.RSIPeriodsConsidered = 14
         self.RSI = -1
         
-    def updateRSI(self,marketInformation):
-        newRSI =  self.calculateRSI(marketInformation)
+    def updateRSI(self,closingPrices):
+        newRSI =  self.calculateRSI(closingPrices)
         self.RSI = newRSI
 
-    def calculateRSI(self,marketInformation):
-        delta = marketInformation.diff()[-self.RSIPeriodsConsidered:]
+    def calculateRSI(self,closingPrices):
+        delta = closingPrices.diff()[-self.RSIPeriodsConsidered:]
         up = delta.clip(lower = 0)
         down = -1*delta.clip(upper = 0)
         ema_up = up.ewm(com = self.RSIPeriodsConsidered, adjust = False).mean()

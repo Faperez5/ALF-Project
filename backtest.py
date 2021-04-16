@@ -13,6 +13,7 @@ class Backtest:
     def __init__(self):
         self.inputInformation = InputInformation() 
         self.strategy = MomentumStategy()
+        self.MarketInformation=MarketInformation()
         self.closingPrices = pd.DataFrame()
         self.dolarsAvailable = 100
         self.cryptoAvailable = 0
@@ -76,7 +77,7 @@ class Backtest:
     
     def executeHistoricalBacktest(self):
         crypto = self.inputInformation.coinSymbol
-        self.closingPrices=MarketInformation().getClosingPricesBetweenDates(crypto.upper()).astype(float)
+        self.closingPrices=self.MarketInformation.getClosingPricesBetweenDates(crypto.upper())
         print("\nExecuting historical backtest on {}".format(crypto))
         daysToAnalize = self.inputInformation.daysToAnalize
         for day in range(daysToAnalize):
