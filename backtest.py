@@ -7,6 +7,7 @@ import pandas as pd
 import math
 import random
 import json
+import dateparser
 
 class Backtest:
     
@@ -14,54 +15,12 @@ class Backtest:
         self.inputInformation = InputInformation() 
         self.strategy = MomentumStategy()
         self.marketInformation=MarketInformation()
-        self.closingPrices = pd.DataFrame()
+        self.backtestClosingPrices = pd.DataFrame()
         self.dolarsAvailable = 100
         self.cryptoAvailable = 0
         self.wealthInDolars = 0
         self.profits = []
-        self.dayprices= pd.DataFrame()
-        self.backtestDataFrame = pd.DataFrame(columns = ['iteration', 'closingPrice', 'RSI'
-                                                        'dolars', 'crypto', 
-                                                        'wealthInDolars'])
-
-    def executeSingleBacktest(self):
-        iteration = 0
-        for data_with_history in self.dayprices[self.strategy.RSIPeriodsConsidered:]:
-            initial_min = iteration
-            final_min = self.strategy.RSIPeriodsConsidered + iteration
-            self.minuteprices = self.dayprices[initial_min:final_min]
-            self.executeStrategy(self.minuteprices)
-            newPrice = data_with_history
-            self.wealthInDolars = self.dolarsAvailable + self.cryptoAvailable * newPrice
-            iteration += 1
-
-    def executeStrategy(self,closingPrices):
-        self.strategy.updateRSI(closingPrices)
-        #print("Date {} -- Price = {} - RSI = {}".format(index,closingPrice,self.strategy.RSI))
-        self.tryToBuy(closingPrices[-1:].values[0])
-        self.tryToSell(closingPrices[-1:].values[0])
-        
-    def tryToBuy(self,closingPrice):
-        if self.strategy.shouldItBuy() == True and self.strategy.hasAlreadyBought == False:
-            self.cryptoAvailable = self.dolarsAvailable / closingPrice
-            self.dolarsAvailable = 0
-            self.strategy.hasAlreadyBought = True
-
-    def tryToSell(self,closingPrice):
-        if self.strategy.shouldItSell() == True and self.strategy.hasAlreadyBought == True:
-            self.dolarsAvailable = closingPrice * self.cryptoAvailable
-            self.cryptoAvailable = 0
-            self.strategy.hasAlreadyBought = False   
-     
-    def resetCurrency(self):
-        self.dolarsAvailable = 100
-        self.cryptoAvailable = 0
-        self.wealthInDolars = 0
-        self.strategy.hasAlreadyBought = False
-    
-    def calculateNetProfit(self):
-        self.profits.append(self.wealthInDolars-100)
-
+        self.daylyPrices= pd.DataFrame()
 
     def executeHistoricalBacktestForDifferentCrypto(self, cryptoList):
         experimentInfo = {}
@@ -75,18 +34,58 @@ class Backtest:
     
     def executeHistoricalBacktest(self):
         crypto = self.inputInformation.coinSymbol
-        self.closingPrices=self.marketInformation.getClosingPricesBetweenDates(crypto.upper())
+        self.backtestClosingPrices=self.marketInformation.getClosingPricesBetweenDates(crypto.upper())
         print("\nExecuting historical backtest on {}".format(crypto))
-        daysToAnalize = self.inputInformation.daysToAnalize
+        deltaDates=dateparser.parse(self.inputInformation.finalDate)-dateparser.parse(self.inputInformation.initialDate)
         minuteinOneDay=1440
-        for day in range(daysToAnalize):
+        for day in range(deltaDates.days):
             self.resetCurrency()            
-            self.dayprices = self.closingPrices[minuteinOneDay*day:minuteinOneDay*(day+1)]
+            self.daylyPrices = self.backtestClosingPrices[minuteinOneDay*day:minuteinOneDay*(day+1)]
             self.executeSingleBacktest()
             self.calculateNetProfit()
             profit = round(self.wealthInDolars-100,2)
             print("\tDay {} - Profits = {} % ".format(day+1, profit))
     
+    def calculateNetProfit(self):
+        self.profits.append(self.wealthInDolars-100)
+
+    def executeSingleBacktest(self):
+        iteration = 0
+        for backtestClosingPrice in self.daylyPrices[self.strategy.RSIPeriodsConsidered:]:
+            initial_min = iteration
+            final_min = self.strategy.RSIPeriodsConsidered + iteration
+            self.minutePrices = self.daylyPrices[initial_min:final_min]
+            self.executeStrategy(self.minutePrices)
+            newPrice = backtestClosingPrice
+            self.wealthInDolars = self.dolarsAvailable + self.cryptoAvailable * newPrice
+            iteration += 1
+
+    def executeStrategy(self,backtestClosingPrices):
+        self.strategy.updateRSI(backtestClosingPrices)
+        #print("-- Price = {} - RSI = {}".format(closingPrices[-1:].values[0],self.strategy.RSI))
+        self.tryToBuy(backtestClosingPrices[-1:].values[0])
+        self.tryToSell(backtestClosingPrices[-1:].values[0])
+        
+    def tryToBuy(self,backtestClosingPrice):
+        if self.strategy.shouldItBuy() == True and self.strategy.hasAlreadyBought == False:
+            #print("####BUY####",self.strategy.RSI)
+            self.cryptoAvailable = self.dolarsAvailable / backtestClosingPrice
+            self.dolarsAvailable = 0
+            self.strategy.hasAlreadyBought = True
+
+    def tryToSell(self,backtestClosingPrice):
+        if self.strategy.shouldItSell() == True and self.strategy.hasAlreadyBought == True:
+            #print("####SELL####",self.strategy.RSI)
+            self.dolarsAvailable = backtestClosingPrice * self.cryptoAvailable
+            self.cryptoAvailable = 0
+            self.strategy.hasAlreadyBought = False   
+     
+    def resetCurrency(self):
+        self.dolarsAvailable = 100
+        self.cryptoAvailable = 0
+        self.wealthInDolars = 0
+        self.strategy.hasAlreadyBought = False
+        
     def plotProfits(self):
         with open('backtestResult.json') as json_file:
             profits = json.load(json_file)
