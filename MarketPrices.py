@@ -5,7 +5,7 @@ from datetime import datetime, date, timezone
 import pandas as pd
 import dateparser
 
-class MarketInformation:
+class MarketPrices:
 
     def __init__(self):
         self.inputInformation = InputInformation()
