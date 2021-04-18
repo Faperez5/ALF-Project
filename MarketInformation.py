@@ -10,8 +10,8 @@ class MarketInformation:
     def __init__(self):
         self.inputInformation = InputInformation()
         self.client = Client(api_key=apiKey,api_secret=secretKey)
-        self.historicalData = None
-        self.closingPrices = None
+        self.historicalData = pd.DataFrame()
+        self.closingPrices = pd.DataFrame()
         self.updateHistoricalData()
         self.setInitialClosingPrices()
 
@@ -39,27 +39,26 @@ class MarketInformation:
         return closingTimeDataFrame
     
     def setInitialClosingPrices(self):
-        closingPricesObject = map(lambda x: float(x) ,self.historicalData["close"])
-        self.closingPrices = pd.DataFrame(closingPricesObject)
+        self.closingPrices = self.historicalData['close'].astype('float')
 
-    def addNewClosingPrice(self,newPrice):
-        self.closingPrices.loc[len(self.closingPrices.index)] = newPrice
-    
-    def getClosingPricesBetweenDates(self, intialDate, finalDate):
-        finalPrices =[]
-        dateTime1 = dateparser.parse(intialDate)
-        dateTime2 = dateparser.parse(finalDate)
+    def getClosingPricesBetweenDates(self,coin):
+        backtestClosingPrices =[]
+        dateTime1 = dateparser.parse(self.inputInformation.initialDate)
+        dateTime2 = dateparser.parse(self.inputInformation.finalDate)
         timeStamp1 = int(datetime.timestamp(dateTime1) * 1000)
         timeStamp2 = int(datetime.timestamp(dateTime2) * 1000)
-        timeDurationinHours = (timeStamp2 -timeStamp1) /1000 / 3600
-
-        candles=self.client.get_historical_klines(symbol=self.inputInformation.coinSymbol.upper(), 
+        print('Downloading info from API')
+        candles=self.client.get_historical_klines(symbol=coin, 
                                             interval=self.inputInformation.timeInterval,
                                             start_str = str(timeStamp1),
                                             end_str = str(timeStamp2),
                                             limit= 1000)
-        for candle in candles:
-            price = float(candle[4])
-            finalPrices.append(price)
+        backtestClosingPrices= pd.DataFrame(candles)[4].astype(float)
             
-        return finalPrices , timeDurationinHours
+        return backtestClosingPrices
+
+
+
+
+
+

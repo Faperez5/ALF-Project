@@ -1,53 +1,82 @@
 from MomentumStategy import MomentumStategy
+from MarketInformation import MarketInformation
+from InputInformation import InputInformation
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 import math
 import random
 import json
+import dateparser
 
 class Backtest:
     
     def __init__(self):
+        self.inputInformation = InputInformation() 
         self.strategy = MomentumStategy()
+        self.marketInformation=MarketInformation()
+        self.backtestClosingPrices = pd.DataFrame()
         self.dolarsAvailable = 100
         self.cryptoAvailable = 0
         self.wealthInDolars = 0
         self.profits = []
-        self.backtestDataFrame = pd.DataFrame(columns = ['iteration', 'closingPrice', 'RSI'
-                                                        'dolars', 'crypto', 
-                                                        'wealthInDolars'])
+        self.dailyPrices= pd.DataFrame()
 
-    def executeSingleBacktest(self, closingPrices):
-        iteration = 1
-        self.setInitialClosingPrices()
-        for newPrice in closingPrices:
-            self.strategy.marketInformation.addNewClosingPrice(newPrice)
-            if len(self.strategy.marketInformation.closingPrices.index) <= self.strategy.RSIPeriodsConsidered:
-                continue
-            self.executeStrategy(newPrice)
-            self.wealthInDolars = self.dolarsAvailable + self.cryptoAvailable * newPrice
-            tradeInformation = [iteration , newPrice, self.dolarsAvailable, self.cryptoAvailable,self.wealthInDolars]
-            self.backtestDataFrame.loc[len(self.backtestDataFrame.index)] = tradeInformation
-            iteration += 1
+    def executeHistoricalBacktestForDifferentCrypto(self, cryptoList):
+        experimentInfo = {}
+        for crypto in cryptoList:
+            self.profits = []
+            self.inputInformation.coinSymbol = crypto
+            self.executeHistoricalBacktest()
+            experimentInfo[crypto] = self.profits
+        with open('backtestResult.json', 'w') as outfile:
+            json.dump(experimentInfo, outfile)
     
-    def setInitialClosingPrices(self):
-        self.strategy.marketInformation.closingPrices = pd.DataFrame(columns=["date"])
+    def executeHistoricalBacktest(self):
+        crypto = self.inputInformation.coinSymbol
+        self.backtestClosingPrices=self.marketInformation.getClosingPricesBetweenDates(crypto.upper())
+        print("\nExecuting historical backtest on {}".format(crypto))
+        deltaDates=dateparser.parse(self.inputInformation.finalDate)-dateparser.parse(self.inputInformation.initialDate)
+        minuteinOneDay=1440
+        for day in range(deltaDates.days):
+            self.resetCurrency()            
+            self.dailyPrices = self.backtestClosingPrices[minuteinOneDay*day:minuteinOneDay*(day+1)]
+            self.executeSingleBacktest()
+            self.calculateNetProfit()
+            profit = round(self.wealthInDolars-100,2)
+            print("\tDay {} - Profits = {} % ".format(day+1, profit))
+    
+    def calculateNetProfit(self):
+        self.profits.append(self.wealthInDolars-100)
 
-    def executeStrategy(self,closingPrice):
-        self.strategy.updateRSI()
-        #print("Date {} -- Price = {} - RSI = {}".format(index,closingPrice,self.strategy.RSI))
-        self.tryToBuy(closingPrice)
-        self.tryToSell(closingPrice)
+    def executeSingleBacktest(self):
+        iteration = 0
+        for backtestClosingPrice in self.dailyPrices[self.strategy.RSIPeriodsConsidered:]:
+            initial_min = iteration
+            final_min = self.strategy.RSIPeriodsConsidered + iteration
+            self.minutePrices = self.dailyPrices[initial_min:final_min]
+            self.executeStrategy(self.minutePrices)
+            newPrice = backtestClosingPrice
+            self.wealthInDolars = self.dolarsAvailable + self.cryptoAvailable * newPrice
+            iteration += 1
+
+    def executeStrategy(self,backtestClosingPrices):
+        self.strategy.updateRSI(backtestClosingPrices)
+        #print("-- Price = {} - RSI = {}".format(closingPrices[-1:].values[0],self.strategy.RSI))
+        self.tryToBuy(backtestClosingPrices[-1:].values[0])
+        self.tryToSell(backtestClosingPrices[-1:].values[0])
         
-    def tryToBuy(self,closingPrice):
+    def tryToBuy(self,backtestClosingPrice):
         if self.strategy.shouldItBuy() == True and self.strategy.hasAlreadyBought == False:
-            self.cryptoAvailable = self.dolarsAvailable / closingPrice
+            #print("####BUY####",self.strategy.RSI)
+            self.cryptoAvailable = self.dolarsAvailable / backtestClosingPrice
             self.dolarsAvailable = 0
             self.strategy.hasAlreadyBought = True
 
-    def tryToSell(self,closingPrice):
+    def tryToSell(self,backtestClosingPrice):
         if self.strategy.shouldItSell() == True and self.strategy.hasAlreadyBought == True:
-            self.dolarsAvailable = closingPrice * self.cryptoAvailable
+            #print("####SELL####",self.strategy.RSI)
+            self.dolarsAvailable = backtestClosingPrice * self.cryptoAvailable
             self.cryptoAvailable = 0
             self.strategy.hasAlreadyBought = False   
      
@@ -56,38 +85,14 @@ class Backtest:
         self.cryptoAvailable = 0
         self.wealthInDolars = 0
         self.strategy.hasAlreadyBought = False
-
-    def executeHistoricalBacktestForDifferentCrypto(self, cryptoList, daysToAnalize):
-        experimentInfo = {}
-        for crypto in cryptoList:
-            self.profits = []
-            self.strategy.marketInformation.inputInformation.coinSymbol = crypto
-            self.executeHistoricalBacktest(daysToAnalize)
-            experimentInfo[crypto] = self.profits
-        with open('backtestResult.json', 'w') as outfile:
-            json.dump(experimentInfo, outfile)
-    
-    def executeHistoricalBacktest(self, daysToAnalize):
-        crypto = self.strategy.marketInformation.inputInformation.coinSymbol
-        print("\nExecuting historical backtest for {} days on {}".format(daysToAnalize, crypto))
-        for day in range(daysToAnalize):
-            self.resetCurrency()
-            startDate = "{} days ago".format(day + 2)
-            endDate =  "{} days ago".format(day + 1)
-            prices, hoursOfTrading = self.strategy.marketInformation.getClosingPricesBetweenDates(startDate, endDate)
-            self.executeSingleBacktest(prices)
-            self.profits.append(self.wealthInDolars-100)
-            profit = round(self.wealthInDolars-100,2)
-            tradingTime = round(hoursOfTrading,2)
-            print("\tDay {} - Profits = {} % - Trading Time = {} hours".format(day+1, profit, tradingTime ))
-    
+        
     def plotProfits(self):
         with open('backtestResult.json') as json_file:
             profits = json.load(json_file)
-        self.plotOverallProfits(profits)
+        self.plotOverallProfits(profits,cryptoList)
         self.plotBoxplotProfits(profits)
     
-    def plotOverallProfits(self,profits):
+    def plotOverallProfits(self,profits,cryptoList):
         print("\nOverall profits")
         for coin,profits in profits.items():
             cumulativeProfit = 1
@@ -101,7 +106,7 @@ class Backtest:
         plt.ylabel("Revenue over initial investment [%]")
         plt.xlabel("Days")
         plt.title("Overall profits using Momentum Strategy")
-        plt.legend(labels = ['ETH','ADA','BTC','DOGE'])
+        plt.legend(labels = list(map(str.upper,cryptoList)))
         plt.show()
     
     def plotBoxplotProfits(self,profits):
@@ -119,6 +124,6 @@ class Backtest:
         plt.show()
 
 backtest = Backtest()
-crytpoList = ['ethusdt','adausdt','btcusdt','dogeusdt']
-backtest.executeHistoricalBacktestForDifferentCrypto(crytpoList, daysToAnalize = 30)
+cryptoList = ['ethusdt','adausdt','btcusdt','dogeusdt']
+backtest.executeHistoricalBacktestForDifferentCrypto(cryptoList)
 backtest.plotProfits()
