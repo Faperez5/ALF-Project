@@ -23,7 +23,7 @@ class Backtest:
         self.cryptoAvailable = 0
         self.wealthInDolars = 0
         self.profits = []
-        self.daylyPrices= pd.DataFrame()
+        self.dailyPrices= pd.DataFrame()
 
     def executeHistoricalBacktestForDifferentCrypto(self, cryptoList):
         experimentInfo = {}
@@ -43,7 +43,7 @@ class Backtest:
         minuteinOneDay=1440
         for day in range(deltaDates.days):
             self.resetCurrency()            
-            self.daylyPrices = self.backtestClosingPrices[minuteinOneDay*day:minuteinOneDay*(day+1)]
+            self.dailyPrices = self.backtestClosingPrices[minuteinOneDay*day:minuteinOneDay*(day+1)]
             self.executeSingleBacktest()
             self.calculateNetProfit()
             profit = round(self.wealthInDolars-100,2)
@@ -54,10 +54,10 @@ class Backtest:
 
     def executeSingleBacktest(self):
         iteration = 0
-        for backtestClosingPrice in self.daylyPrices[self.indicators.RSIPeriodsConsidered:]:
+        for backtestClosingPrice in self.dailyPrices[self.indicators.RSIPeriodsConsidered:]:
             initial_min = iteration
             final_min = self.indicators.RSIPeriodsConsidered + iteration
-            self.minutePrices = self.daylyPrices[initial_min:final_min]
+            self.minutePrices = self.dailyPrices[initial_min:final_min]
             self.executeStrategy(self.minutePrices)
             newPrice = backtestClosingPrice
             self.wealthInDolars = self.dolarsAvailable + self.cryptoAvailable * newPrice

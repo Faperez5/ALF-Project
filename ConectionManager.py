@@ -53,13 +53,13 @@ class ConectionManager:
     def executeTradeLogic(self):
         if self.strategy.shouldItBuy(self.indicators) == True :
             print('###ALF HAS BOUGHT {}###'.format(self.inputInformation.coinSymbol.upper()[0:3]))
-            print("Date of BUY: {}".format(self.collectedCandles.index[-1]))
+            print("Date of purchase: {}".format(self.collectedCandles.index[-1]))
             #TO DO: execute operation with Binance Client
             self.strategy.hasAlreadyBought = True
 
         elif self.strategy.shouldItSell(self.indicators) == True :
             print('###ALF HAS SOLD {}###'.format(self.inputInformation.coinSymbol.upper()[0:3]))
-            print("Date of SELL: {}".format(self.collectedCandles.index[-1]))
+            print("Date of sale: {}".format(self.collectedCandles.index[-1]))
             #TO DO: execute operation with Binance Client
             self.strategy.hasAlreadyBought = False
 
