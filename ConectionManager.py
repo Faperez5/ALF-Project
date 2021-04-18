@@ -1,6 +1,6 @@
 from MomentumStategy import MomentumStategy
 from InputInformation import InputInformation
-from MarketPrices import MarketPrices
+from MarketData import MarketData
 from MarketIndicators import MarketIndicators
 import json
 import websocket
@@ -11,9 +11,9 @@ class ConectionManager:
     def __init__(self):
         self.inputInformation = InputInformation()
         self.strategy = MomentumStategy()
-        self.marketPrices = MarketPrices()
-        self.indicators = MarketIndicators(self.marketPrices)
-        self.collectedCandles = self.marketPrices.closingPrices
+        self.marketData = MarketData()
+        self.indicators = MarketIndicators(self.marketData)
+        self.collectedCandles = self.marketData.closingPrices
         self.indicators.updateRSI(self.collectedCandles)
         print("Initial RSI: {}".format(self.indicators.RSI))
         self.socketSource = "wss://stream.binance.com:9443/ws/{}@kline_{}".format(self.inputInformation.coinSymbol,
