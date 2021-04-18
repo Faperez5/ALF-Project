@@ -4,9 +4,9 @@ class MomentumStategy:
         
         self.hasAlreadyBought = False
         self.RSIUpperLimit = 70
-        self.RSILowerLimit = 50
+        self.RSILowerLimit = 30
         self.RSIPeriodsConsidered = 14
-        self.RSI = 100000000
+        self.RSI = -1
         
     def updateRSI(self,closingPrices):
         newRSI =  self.calculateRSI(closingPrices)
