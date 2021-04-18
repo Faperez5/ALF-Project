@@ -1,4 +1,4 @@
-class IndicatorsManager:
+class MarketIndicators:
 
     def __init__(self,marketInformation):
         self.RSIPeriodsConsidered = 14

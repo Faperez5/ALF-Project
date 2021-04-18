@@ -1,7 +1,7 @@
 from MomentumStategy import MomentumStategy
 from InputInformation import InputInformation
-from MarketInformation import MarketInformation
-from IndicatorsManager import IndicatorsManager
+from MarketPrices import MarketPrices
+from MarketIndicators import MarketIndicators
 import json
 import websocket
 import pandas as pd
@@ -11,11 +11,11 @@ class ConectionManager:
     def __init__(self):
         self.inputInformation = InputInformation()
         self.strategy = MomentumStategy()
-        self.marketInformation = MarketInformation()
-        self.indicatorsManager = IndicatorsManager(self.marketInformation)
-        self.collectedCandles = self.marketInformation.closingPrices
-        self.indicatorsManager.updateRSI(self.collectedCandles)
-        print("Initial RSI: {}".format(self.indicatorsManager.RSI))
+        self.marketPrices = MarketPrices()
+        self.indicators = MarketIndicators(self.marketPrices)
+        self.collectedCandles = self.marketPrices.closingPrices
+        self.indicators.updateRSI(self.collectedCandles)
+        print("Initial RSI: {}".format(self.indicators.RSI))
         self.socketSource = "wss://stream.binance.com:9443/ws/{}@kline_{}".format(self.inputInformation.coinSymbol,
                                                                                  self.inputInformation.timeInterval)
         self.ws = websocket.WebSocketApp(self.socketSource,
@@ -43,21 +43,21 @@ class ConectionManager:
             timeofClose = newCandle['T']
             readableDate=datetime.fromtimestamp(int(timeofClose+1)/1000)
             self.collectedCandles.loc[readableDate] = closePrice 
-            self.indicatorsManager.updateRSI(self.collectedCandles)
-            print("Current RSI: {}".format(self.indicatorsManager.RSI))
+            self.indicators.updateRSI(self.collectedCandles)
+            print("Current RSI: {}".format(self.indicators.RSI))
 
         
     def on_close(self, ws):
         print("Closed conection")
     
     def executeTradeLogic(self):
-        if self.strategy.shouldItBuy(self.indicatorsManager) == True :
+        if self.strategy.shouldItBuy(self.indicators) == True :
             print('###ALF HAS BOUGHT {}###'.format(self.inputInformation.coinSymbol.upper()[0:3]))
             print("Date of BUY: {}".format(self.collectedCandles.index[-1]))
             #TO DO: execute operation with Binance Client
             self.strategy.hasAlreadyBought = True
 
-        elif self.strategy.shouldItSell(self.indicatorsManager) == True :
+        elif self.strategy.shouldItSell(self.indicators) == True :
             print('###ALF HAS SOLD {}###'.format(self.inputInformation.coinSymbol.upper()[0:3]))
             print("Date of SELL: {}".format(self.collectedCandles.index[-1]))
             #TO DO: execute operation with Binance Client

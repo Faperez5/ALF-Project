@@ -1,7 +1,7 @@
 from MomentumStategy import MomentumStategy
-from MarketInformation import MarketInformation
+from MarketPrices import MarketPrices
 from InputInformation import InputInformation
-from IndicatorsManager import IndicatorsManager
+from MarketIndicators import MarketIndicators
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -16,8 +16,8 @@ class Backtest:
     def __init__(self):
         self.inputInformation = InputInformation() 
         self.strategy = MomentumStategy()
-        self.marketInformation=MarketInformation()
-        self.indicators = IndicatorsManager(self.marketInformation)
+        self.marketPrice=MarketPrices()
+        self.indicators = MarketIndicators(self.marketPrice)
         self.backtestClosingPrices = pd.DataFrame()
         self.dolarsAvailable = 100
         self.cryptoAvailable = 0
@@ -37,7 +37,7 @@ class Backtest:
     
     def executeHistoricalBacktest(self):
         crypto = self.inputInformation.coinSymbol
-        self.backtestClosingPrices=self.marketInformation.getClosingPricesBetweenDates(crypto.upper())
+        self.backtestClosingPrices=self.marketPrice.getClosingPricesBetweenDates(crypto.upper())
         print("\nExecuting historical backtest on {}".format(crypto))
         deltaDates=dateparser.parse(self.inputInformation.finalDate)-dateparser.parse(self.inputInformation.initialDate)
         minuteinOneDay=1440
