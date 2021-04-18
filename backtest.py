@@ -1,6 +1,8 @@
 from MomentumStategy import MomentumStategy
 from MarketInformation import MarketInformation
 from InputInformation import InputInformation
+from IndicatorsManager import IndicatorsManager
+
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -15,6 +17,7 @@ class Backtest:
         self.inputInformation = InputInformation() 
         self.strategy = MomentumStategy()
         self.marketInformation=MarketInformation()
+        self.indicators = IndicatorsManager(self.marketInformation)
         self.backtestClosingPrices = pd.DataFrame()
         self.dolarsAvailable = 100
         self.cryptoAvailable = 0
@@ -51,9 +54,9 @@ class Backtest:
 
     def executeSingleBacktest(self):
         iteration = 0
-        for backtestClosingPrice in self.daylyPrices[self.strategy.RSIPeriodsConsidered:]:
+        for backtestClosingPrice in self.daylyPrices[self.indicators.RSIPeriodsConsidered:]:
             initial_min = iteration
-            final_min = self.strategy.RSIPeriodsConsidered + iteration
+            final_min = self.indicators.RSIPeriodsConsidered + iteration
             self.minutePrices = self.daylyPrices[initial_min:final_min]
             self.executeStrategy(self.minutePrices)
             newPrice = backtestClosingPrice
@@ -61,20 +64,20 @@ class Backtest:
             iteration += 1
 
     def executeStrategy(self,backtestClosingPrices):
-        self.strategy.updateRSI(backtestClosingPrices)
+        self.indicators.updateRSI(backtestClosingPrices)
         #print("-- Price = {} - RSI = {}".format(closingPrices[-1:].values[0],self.strategy.RSI))
         self.tryToBuy(backtestClosingPrices[-1:].values[0])
         self.tryToSell(backtestClosingPrices[-1:].values[0])
         
     def tryToBuy(self,backtestClosingPrice):
-        if self.strategy.shouldItBuy() == True and self.strategy.hasAlreadyBought == False:
+        if self.strategy.shouldItBuy(self.indicators) == True and self.strategy.hasAlreadyBought == False:
             #print("####BUY####",self.strategy.RSI)
             self.cryptoAvailable = self.dolarsAvailable / backtestClosingPrice
             self.dolarsAvailable = 0
             self.strategy.hasAlreadyBought = True
 
     def tryToSell(self,backtestClosingPrice):
-        if self.strategy.shouldItSell() == True and self.strategy.hasAlreadyBought == True:
+        if self.strategy.shouldItSell(self.indicators) == True and self.strategy.hasAlreadyBought == True:
             #print("####SELL####",self.strategy.RSI)
             self.dolarsAvailable = backtestClosingPrice * self.cryptoAvailable
             self.cryptoAvailable = 0
