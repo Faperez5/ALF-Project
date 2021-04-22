@@ -10,7 +10,7 @@ class ConectionManager:
 
     def __init__(self):
         self.inputInformation = InputInformation()
-        self.strategy = MomentumStategy()
+        self.strategy = MomentumStategy(30,70)
         self.marketData = MarketData()
         self.indicators = MarketIndicators(self.marketData)
         self.collectedCandles = self.marketData.closingPrices

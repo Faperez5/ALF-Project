@@ -14,18 +14,19 @@ import re
 class Backtest:
     
     def __init__(self):
-        self.inputInformation = InputInformation() 
+        self.inputInformation = InputInformation()
+        self.initialWealth = self.inputInformation.dolarsAvailable 
         self.marketData=MarketData()
         self.indicators = MarketIndicators(self.marketData)
         self.backtestClosingPrices = pd.DataFrame()
         self.strategy = None
         self.cryptoAvailable = 0
         self.cryptoWealthInDolars = 0
-        self.WealthInDolars = 0
+        self.WealthInDolars = self.initialWealth
         self.dailyPrices = pd.DataFrame()
         self.OperationsData = pd.DataFrame(columns=['BuyDate','BuyPrice','SellDate','SellPrice','Exposition','OperationProfit','OperationProfitWithFee','WinnerWithoutFee','WinnerWithFee','StrategyUsed','TimeIntervalinMinutes'])
         self.RowofOperationData = []
-        self.profits = []
+        
 
     def executeHistoricalBacktestForDifferentStrategy(self):
 
@@ -38,13 +39,11 @@ class Backtest:
 
 
     def executeHistoricalBacktestForDifferentCrypto(self):
-        experimentInfo = {}
         for crypto in self.inputInformation.cryptoList:
             self.inputInformation.coinSymbol = crypto
             self.executeHistoricalBacktest()
-            experimentInfo[crypto] = self.profits
-        with open('backtestResult.json', 'w') as outfile:
-            json.dump(experimentInfo, outfile)
+            self.resetEnvironment()
+
     
     def executeHistoricalBacktest(self):
         crypto = self.inputInformation.coinSymbol
@@ -58,6 +57,10 @@ class Backtest:
             self.executeSingleBacktest()
         #    profit = round(self.currentWealthInDolars-100,2)
         #    print("\tDay {} - Profits = {} % ".format(day+1, profit))
+            if self.WealthInDolars + self.cryptoWealthInDolars <10:
+                print('ALF se quedo pato')
+                break            
+    
 
     def calculateNetProfit(self,buycost,sellcost):
 
@@ -72,26 +75,26 @@ class Backtest:
         return NumberOfCandlesInExposition
 
     def calculateWinner(self,profit):
-
         if profit !=0:
             return (profit/abs(profit)).clip(min=0)
         else:
             return 0
 
     def executeSingleBacktest(self):
-        self.currentWealthInDolars = 100
         for iteration,backtestClosingPrice in enumerate(self.dailyPrices[self.indicators.RSIPeriodsConsidered:]):
             initial_min = iteration
             final_min = self.indicators.RSIPeriodsConsidered + iteration
             self.minutePrices = self.dailyPrices[initial_min:final_min]
-            self.executeStrategy(self.minutePrices)            
-    
+            self.executeStrategy(self.minutePrices)
+            
 
     def executeStrategy(self,backtestClosingPrices):
         self.indicators.updateRSI(backtestClosingPrices)
         #print("-- Price = {} - RSI = {}".format(closingPrices[-1:].values[0],self.strategy.RSI))
         self.tryToBuy(backtestClosingPrices[-1:])
         self.tryToSell(backtestClosingPrices[-1:])
+        
+
         
     def tryToBuy(self,backtestClosingPrice):
         if self.strategy.shouldItBuy(self.indicators) == True and self.strategy.hasAlreadyBought == False:
@@ -134,11 +137,12 @@ class Backtest:
             self.OperationsData.loc[newIndex]=self.RowofOperationData
             self.RowofOperationData = []
     def resetEnvironment(self):
-        self.inputInformation = InputInformation()
         self.cryptoAvailable = 0
         self.cryptoWealthInDolars = 0
+        self.WealthInDolars = self.initialWealth
+        self.strategy.hasAlreadyBought = False
         self.RowofOperationData = []
 
 backtest = Backtest()
-df =backtest.executeHistoricalBacktestForDifferentStrategy()
-print(df.head(10))
+backtestResults =backtest.executeHistoricalBacktestForDifferentStrategy()
+backtestResults.to_csv("backtestResults.csv")
