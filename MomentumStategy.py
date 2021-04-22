@@ -1,10 +1,11 @@
 class MomentumStategy:
 
-    def __init__(self):
+    def __init__(self,LowerRSI,UpperRSI):
         
         self.hasAlreadyBought = False
-        self.RSIUpperLimit = 70
-        self.RSILowerLimit = 30
+        self.RSIUpperLimit = UpperRSI
+        self.RSILowerLimit = LowerRSI
+        self.codeName = "MS"+str(LowerRSI)+"-"+str(UpperRSI)
 
     def shouldItBuy(self,indicators):
         if indicators.RSI < self.RSILowerLimit and self.hasAlreadyBought == False:
