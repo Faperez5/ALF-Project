@@ -49,7 +49,6 @@ class Backtest:
 
     def executeHistoricalBacktestForDifferentTimeInterval(self):
         for timeInterval in self.inputInformation.backtestTimeIntervalList:
-            print(timeInterval)
             self.timeInterval = timeInterval
             self.executeHistoricalBacktest()
             self.resetEnvironment()

@@ -5,7 +5,7 @@ class InputInformation:
     def __init__(self):
         ##ConectionManager Inputs##
         self.coinSymbol ="adausdt"
-        self.updateHistoricalInfoTimeInterval = '1m'
+        self.timeInterval = '1m'
 
         ##Backtest Inputs##
         self.backtestTimeIntervalList = ["1m","3m"]

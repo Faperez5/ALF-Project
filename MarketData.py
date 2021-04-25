@@ -17,7 +17,7 @@ class MarketData:
 
     def updateHistoricalData(self):
         candles=self.client.get_klines(symbol=self.inputInformation.coinSymbol.upper(), 
-                                            interval=self.inputInformation.updateHistoricalInfoTimeInterval)
+                                            interval=self.inputInformation.timeInterval)
         candlesDataFrame=pd.DataFrame(candles)
 
         closingTimeDataFrame = self.getClosingTimeFromCandles(candlesDataFrame)
