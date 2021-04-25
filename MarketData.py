@@ -62,10 +62,10 @@ class MarketData:
         backtestFormatData.columns=['open','high','low','close',
                                     'volume','close_time','asset_volume',
                                     'trade_number','taker_buy_base','taker_buy_quote']        
-        backtestTimeandPrices=backtestFormatData['close'].astype('float')
+        backtestTimeAndPrices=backtestFormatData['close'].astype('float')
         
             
-        return backtestTimeandPrices
+        return backtestTimeAndPrices
 
 
 

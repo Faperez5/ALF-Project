@@ -68,7 +68,6 @@ class Backtest:
         for day in range(deltaDates.days):
             self.dailyPrices = self.backtestClosingPrices[candlesinOneDay*day:candlesinOneDay*(day+1)]
             self.executeSingleBacktest()
-        #    profit = round(self.currentWealthInDolars-100,2)
         #    print("\tDay {} - Profits = {} % ".format(day+1, profit))
             
             if self.withdraw == True:
