@@ -17,7 +17,7 @@ class MarketData:
 
     def updateHistoricalData(self):
         candles=self.client.get_klines(symbol=self.inputInformation.coinSymbol.upper(), 
-                                            interval=self.inputInformation.timeInterval)
+                                            interval=self.inputInformation.updateHistoricalInfoTimeInterval)
         candlesDataFrame=pd.DataFrame(candles)
 
         closingTimeDataFrame = self.getClosingTimeFromCandles(candlesDataFrame)
@@ -41,14 +41,14 @@ class MarketData:
     def setInitialClosingPrices(self):
         self.closingPrices = self.historicalData['close'].astype('float')
 
-    def getClosingPricesBetweenDates(self,coin):
+    def getClosingPricesBetweenDates(self,coin,timeInterval):
         dateTime1 = dateparser.parse(self.inputInformation.initialDate)
         dateTime2 = dateparser.parse(self.inputInformation.finalDate)
         timeStamp1 = int(datetime.timestamp(dateTime1) * 1000)
         timeStamp2 = int(datetime.timestamp(dateTime2) * 1000)
         print('Downloading info from API')
         candles=self.client.get_historical_klines(symbol=coin, 
-                                            interval=self.inputInformation.timeInterval,
+                                            interval=timeInterval,
                                             start_str = str(timeStamp1),
                                             end_str = str(timeStamp2),
                                             limit= 1000)

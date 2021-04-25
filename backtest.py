@@ -14,65 +14,154 @@ import re
 class Backtest:
     
     def __init__(self):
-        self.inputInformation = InputInformation()
-        self.initialWealth = self.inputInformation.dolarsAvailable 
+        self.inputInformation = InputInformation() 
         self.marketData=MarketData()
         self.indicators = MarketIndicators(self.marketData)
         self.backtestClosingPrices = pd.DataFrame()
         self.strategy = None
+        self.timeInterval = ""
+        self.coinSymbol = ""
+        self.dolarsAvailable = self.inputInformation.dolarsAvailable
+        self.dollarsExpended = 0
         self.cryptoAvailable = 0
-        self.cryptoWealthInDolars = 0
-        self.WealthInDolars = self.initialWealth
+        self.backtestClosingPrices = pd.DataFrame()
         self.dailyPrices = pd.DataFrame()
-        self.OperationsData = pd.DataFrame(columns=['BuyDate','BuyPrice','SellDate','SellPrice','Exposition','OperationProfit','OperationProfitWithFee','WinnerWithoutFee','WinnerWithFee','StrategyUsed','TimeIntervalinMinutes'])
-        self.RowofOperationData = []
-        
+        self.minutePrices = pd.DataFrame()
+        self.withdraw = False
+        self.transactionPairDataFrame = pd.DataFrame(columns=['BuyDate','BuyPrice','SellDate','SellPrice','DollarsObtained','CryptoSold','Exposition','TransactionProfit','Winner','StrategyUsed','TimeIntervalinMinutes','CryptoUsed'])
+        self.rowOfTransactionPair = []
+    
+    def generateCSV(self):
+        backtestResults = self.executeHistoricalBacktestForDifferentStrategy()
+        backtestResults.to_csv("backtestResults.csv")
 
     def executeHistoricalBacktestForDifferentStrategy(self):
-
-        for strategy in self.inputInformation.listOfStrategys:
+        for strategy in self.inputInformation.listOfStrategies:
             self.strategy = strategy
             self.executeHistoricalBacktestForDifferentCrypto()
-            self.resetEnvironment()
-        
-        return self.OperationsData
 
+        return self.transactionPairDataFrame
 
     def executeHistoricalBacktestForDifferentCrypto(self):
         for crypto in self.inputInformation.cryptoList:
-            self.inputInformation.coinSymbol = crypto
+            self.coinSymbol = crypto
+            self.executeHistoricalBacktestForDifferentTimeInterval()
+
+    def executeHistoricalBacktestForDifferentTimeInterval(self):
+        for timeInterval in self.inputInformation.backtestTimeIntervalList:
+            print(timeInterval)
+            self.timeInterval = timeInterval
             self.executeHistoricalBacktest()
             self.resetEnvironment()
 
-    
-    def executeHistoricalBacktest(self):
-        crypto = self.inputInformation.coinSymbol
-        self.backtestClosingPrices=self.marketData.getClosingPricesBetweenDates(crypto.upper())
-        print("\nExecuting historical backtest on {}".format(crypto))
-        deltaDates=dateparser.parse(self.inputInformation.finalDate)-dateparser.parse(self.inputInformation.initialDate)
-        minuteinOneDay=1440
-        for day in range(deltaDates.days):
+    def resetEnvironment(self):
+        self.cryptoAvailable = 0
+        self.dolarsAvailable = self.inputInformation.dolarsAvailable
+        self.strategy.hasAlreadyBought = False
+        self.rowOfTransactionPair = []    
 
-            self.dailyPrices = self.backtestClosingPrices[minuteinOneDay*day:minuteinOneDay*(day+1)]
+    def executeHistoricalBacktest(self):
+        self.backtestClosingPrices=self.marketData.getClosingPricesBetweenDates(self.coinSymbol.upper(),self.timeInterval)
+        print("\nExecuting historical backtest on {} for a candle frequency of {}".format(self.coinSymbol,self.timeInterval))
+        deltaDates=dateparser.parse(self.inputInformation.finalDate)-dateparser.parse(self.inputInformation.initialDate)
+        candlesinOneDay = self.calculateNumberOfCandlesPerDay()
+        
+        for day in range(deltaDates.days):
+            self.dailyPrices = self.backtestClosingPrices[candlesinOneDay*day:candlesinOneDay*(day+1)]
             self.executeSingleBacktest()
         #    profit = round(self.currentWealthInDolars-100,2)
         #    print("\tDay {} - Profits = {} % ".format(day+1, profit))
-            if self.WealthInDolars + self.cryptoWealthInDolars <10:
-                print('ALF se quedo pato')
-                break            
-    
+            
+            if self.withdraw == True:
+                self.withdraw = False
+                break  
 
-    def calculateNetProfit(self,buycost,sellcost):
+    def calculateNumberOfCandlesPerDay(self):
+        minuteinOneDay=1440
+        timeIntervalInteger=int(re.search(r'\d+', self.timeInterval).group())
+        return int(minuteinOneDay/timeIntervalInteger)
 
-        return (sellcost-buycost)/buycost
+    def executeSingleBacktest(self):
+        for backtestCandle in enumerate(self.dailyPrices[self.indicators.RSIPeriodsConsidered:]):
+            iteration = backtestCandle[0]
+            initialCandle = iteration
+            finalCandle = self.indicators.RSIPeriodsConsidered + iteration
+            self.minutePrices = self.dailyPrices[initialCandle:finalCandle]
+            self.executeStrategy()
 
-
-    def calculateExposition(self,BuyDate,SellDate):
-        timeofExposition = SellDate - BuyDate
-        timeIntervalInteger = int(re.search(r'\d+', self.inputInformation.timeInterval).group())
-        NumberOfCandlesInExposition=timeofExposition.astype('timedelta64[m]')/timeIntervalInteger
+            if self.withdraw == True:
+                break
+            
+    def executeStrategy(self):
+        self.indicators.updateRSI(self.minutePrices)
+        #print("-- Price = {} - RSI = {}".format(closingPrices[-1:].values[0],self.strategy.RSI))
+        self.tryToBuy()
+        self.tryToSell()
         
-        return NumberOfCandlesInExposition
+    def tryToBuy(self):
+        backtestClosingPrice = self.minutePrices[-1:]
+        if self.strategy.shouldItBuy(self.indicators) == True and self.strategy.hasAlreadyBought == False:
+            #print("####BUY####",self.strategy.RSI)
+            self.dollarsExpended = self.dolarsAvailable
+            self.cryptoAvailable = (self.dolarsAvailable / backtestClosingPrice.values[0])*(1-self.inputInformation.fee)            
+            self.dolarsAvailable = 0
+            self.strategy.hasAlreadyBought = True
+            
+            dateofBuy=backtestClosingPrice.index.values[0]
+            infoCollectedList = [dateofBuy,backtestClosingPrice.values[0]]
+            self.collectRowOfTransactionPair(infoCollectedList)
+    
+    def tryToSell(self):
+        backtestClosingPrice = self.minutePrices[-1:]
+        if self.strategy.shouldItSell(self.indicators) == True and self.strategy.hasAlreadyBought == True:
+            #print("####SELL####",self.strategy.RSI)
+            cryptoWealthInDollars = backtestClosingPrice.values[0] * self.cryptoAvailable
+            self.dolarsAvailable = cryptoWealthInDollars*(1-self.inputInformation.fee)
+            self.strategy.hasAlreadyBought = False
+
+            dateofSell = backtestClosingPrice.index.values[0]
+            dollarsAvailable = self.dolarsAvailable
+            cryptoAvailable = self.cryptoAvailable
+            infoCollectedList = [dateofSell,backtestClosingPrice.values[0],dollarsAvailable,cryptoAvailable]
+            self.collectRowOfTransactionPair(infoCollectedList)
+
+            self.cryptoAvailable = 0
+            
+            exposition = self.calculateExposition()
+            profitWithFee =self.calculateNetProfit(withFee=True)
+            isWinnerWithFee = self.calculateWinner(profitWithFee)
+            strategyUsed = self.strategy.codeName
+            timeInterval = self.timeInterval
+            cryptoUsed = self.coinSymbol
+            infoCollectedList = [exposition,profitWithFee,isWinnerWithFee,strategyUsed,timeInterval,cryptoUsed]
+            self.collectRowOfTransactionPair(infoCollectedList)
+            
+            newIndex=len(self.transactionPairDataFrame)
+            self.transactionPairDataFrame.loc[newIndex]=self.rowOfTransactionPair
+            self.rowOfTransactionPair = []
+            minDollarsToTrade = 10
+            if self.dolarsAvailable < minDollarsToTrade:
+                print('ALF se quedo pato !!!')
+                self.withdraw = True
+            
+
+    def calculateNetProfit(self,withFee):
+        buycost = self.rowOfTransactionPair[1]
+        sellcost = self.rowOfTransactionPair[3]
+        if withFee == False:
+            return (sellcost-buycost)/buycost
+        else:
+            return (self.dolarsAvailable-self.dollarsExpended)/self.dollarsExpended
+
+
+    def calculateExposition(self):
+        buyDate = self.rowOfTransactionPair[0]
+        sellDate = self.rowOfTransactionPair[2]
+        timeofExposition = sellDate - buyDate
+        timeIntervalInteger = int(re.search(r'\d+', self.timeInterval).group())
+        numberOfCandlesInExposition=(timeofExposition.astype('timedelta64[m]')/timeIntervalInteger).astype('int')
+        
+        return numberOfCandlesInExposition
 
     def calculateWinner(self,profit):
         if profit !=0:
@@ -80,69 +169,10 @@ class Backtest:
         else:
             return 0
 
-    def executeSingleBacktest(self):
-        for iteration,backtestClosingPrice in enumerate(self.dailyPrices[self.indicators.RSIPeriodsConsidered:]):
-            initial_min = iteration
-            final_min = self.indicators.RSIPeriodsConsidered + iteration
-            self.minutePrices = self.dailyPrices[initial_min:final_min]
-            self.executeStrategy(self.minutePrices)
-            
+    def collectRowOfTransactionPair(self,collectedInfo):
+            for info in collectedInfo:
+                self.rowOfTransactionPair.append(info)
 
-    def executeStrategy(self,backtestClosingPrices):
-        self.indicators.updateRSI(backtestClosingPrices)
-        #print("-- Price = {} - RSI = {}".format(closingPrices[-1:].values[0],self.strategy.RSI))
-        self.tryToBuy(backtestClosingPrices[-1:])
-        self.tryToSell(backtestClosingPrices[-1:])
-        
-
-        
-    def tryToBuy(self,backtestClosingPrice):
-        if self.strategy.shouldItBuy(self.indicators) == True and self.strategy.hasAlreadyBought == False:
-            #print("####BUY####",self.strategy.RSI)
-            self.cryptoAvailable = self.inputInformation.dolarsAvailable / backtestClosingPrice.values[0]
-            self.inputInformation.dolarsAvailable = 0
-            self.strategy.hasAlreadyBought = True
-            self.cryptoWealthInDolars = (self.cryptoAvailable*(1-self.inputInformation.fee))*backtestClosingPrice.values[0]
-            DateofBuy=backtestClosingPrice.index.values[0]
-            self.RowofOperationData.append(DateofBuy)
-            self.RowofOperationData.append(backtestClosingPrice.values[0])
-
-            
-    def tryToSell(self,backtestClosingPrice):
-        if self.strategy.shouldItSell(self.indicators) == True and self.strategy.hasAlreadyBought == True:
-            #print("####SELL####",self.strategy.RSI)
-            self.inputInformation.dolarsAvailable = backtestClosingPrice.values[0] * self.cryptoAvailable
-            self.cryptoAvailable = 0
-            self.strategy.hasAlreadyBought = False
-
-            self.WealthInDolars = self.inputInformation.dolarsAvailable*(1-self.inputInformation.fee)
-            ProfitWithFee = self.calculateNetProfit(self.cryptoWealthInDolars,self.WealthInDolars)
-            DateofSell = backtestClosingPrice.index.values[0]
-            
-            self.RowofOperationData.append(DateofSell)
-            self.RowofOperationData.append(backtestClosingPrice.values[0])
-            Profit = self.calculateNetProfit(self.RowofOperationData[1], self.RowofOperationData[3])
-            ProfitWithFee =self.calculateNetProfit(self.cryptoWealthInDolars,self.WealthInDolars)
-            Exposition = self.calculateExposition(self.RowofOperationData[0],self.RowofOperationData[2])
-            IsWinnerWithoutFee = self.calculateWinner(Profit)
-            IsWinnerWithFee = self.calculateWinner(ProfitWithFee)
-            self.RowofOperationData.append(Exposition)
-            self.RowofOperationData.append(Profit)
-            self.RowofOperationData.append(ProfitWithFee)
-            self.RowofOperationData.append(IsWinnerWithoutFee)
-            self.RowofOperationData.append(IsWinnerWithFee)
-            self.RowofOperationData.append(self.strategy.codeName)
-            self.RowofOperationData.append(self.inputInformation.timeInterval)
-            newIndex=len(self.OperationsData)
-            self.OperationsData.loc[newIndex]=self.RowofOperationData
-            self.RowofOperationData = []
-    def resetEnvironment(self):
-        self.cryptoAvailable = 0
-        self.cryptoWealthInDolars = 0
-        self.WealthInDolars = self.initialWealth
-        self.strategy.hasAlreadyBought = False
-        self.RowofOperationData = []
 
 backtest = Backtest()
-backtestResults =backtest.executeHistoricalBacktestForDifferentStrategy()
-backtestResults.to_csv("backtestResults.csv")
+backtest.generateCSV()
