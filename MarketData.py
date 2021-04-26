@@ -41,21 +41,31 @@ class MarketData:
     def setInitialClosingPrices(self):
         self.closingPrices = self.historicalData['close'].astype('float')
 
-    def getClosingPricesBetweenDates(self,coin):
-        backtestClosingPrices =[]
+    def getClosingPricesBetweenDates(self,coin,timeInterval):
         dateTime1 = dateparser.parse(self.inputInformation.initialDate)
         dateTime2 = dateparser.parse(self.inputInformation.finalDate)
         timeStamp1 = int(datetime.timestamp(dateTime1) * 1000)
         timeStamp2 = int(datetime.timestamp(dateTime2) * 1000)
         print('Downloading info from API')
         candles=self.client.get_historical_klines(symbol=coin, 
-                                            interval=self.inputInformation.timeInterval,
+                                            interval=timeInterval,
                                             start_str = str(timeStamp1),
                                             end_str = str(timeStamp2),
                                             limit= 1000)
-        backtestClosingPrices= pd.DataFrame(candles)[4].astype(float)
+        
+        backtestData = pd.DataFrame(candles)
+        backtestClosingTimes = self.getClosingTimeFromCandles(backtestData)
+        backtestData.pop(0)
+        backtestData.pop(11)
+        backtestFormatData = backtestData.join(backtestClosingTimes)
+        backtestFormatData.set_index('date',inplace=True)
+        backtestFormatData.columns=['open','high','low','close',
+                                    'volume','close_time','asset_volume',
+                                    'trade_number','taker_buy_base','taker_buy_quote']        
+        backtestTimeAndPrices=backtestFormatData['close'].astype('float')
+        
             
-        return backtestClosingPrices
+        return backtestTimeAndPrices
 
 
 

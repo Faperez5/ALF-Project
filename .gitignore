@@ -2,6 +2,8 @@
 ApiKeyInformation.py
 Plots/
 *.json
+*.csv
+*.xlsx
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

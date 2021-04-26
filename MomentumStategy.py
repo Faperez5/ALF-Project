@@ -1,18 +1,19 @@
 class MomentumStategy:
 
-    def __init__(self):
+    def __init__(self,LowerRSI,UpperRSI):
         
         self.hasAlreadyBought = False
-        self.RSIUpperLimit = 70
-        self.RSILowerLimit = 30
+        self.rsiUpperLimit = UpperRSI
+        self.rsiLowerLimit = LowerRSI
+        self.codeName = "MS_"+str(LowerRSI)+"-"+str(UpperRSI)
 
     def shouldItBuy(self,indicators):
-        if indicators.RSI < self.RSILowerLimit and self.hasAlreadyBought == False:
+        if indicators.RSI < self.rsiLowerLimit and self.hasAlreadyBought == False:
             return True
         return False
 
     def shouldItSell(self,indicators):
-        if indicators.RSI > self.RSIUpperLimit and self.hasAlreadyBought == True:
+        if indicators.RSI > self.rsiUpperLimit and self.hasAlreadyBought == True:
             return True
         return False
 

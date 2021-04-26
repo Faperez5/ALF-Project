@@ -10,123 +10,167 @@ import math
 import random
 import json
 import dateparser
-
+import re
 class Backtest:
     
     def __init__(self):
         self.inputInformation = InputInformation() 
-        self.strategy = MomentumStategy()
         self.marketData=MarketData()
         self.indicators = MarketIndicators(self.marketData)
         self.backtestClosingPrices = pd.DataFrame()
-        self.dolarsAvailable = 100
+        self.strategy = None
+        self.timeInterval = ""
+        self.coinSymbol = ""
+        self.dolarsAvailable = self.inputInformation.dolarsAvailable
+        self.dollarsExpended = 0
         self.cryptoAvailable = 0
-        self.wealthInDolars = 0
-        self.profits = []
-        self.dailyPrices= pd.DataFrame()
+        self.backtestClosingPrices = pd.DataFrame()
+        self.dailyPrices = pd.DataFrame()
+        self.minutePrices = pd.DataFrame()
+        self.withdraw = False
+        self.transactionPairDataFrame = pd.DataFrame(columns=['BuyDate','BuyPrice','SellDate','SellPrice','DollarsObtained','CryptoSold','Exposition','TransactionProfit','Winner','StrategyUsed','TimeIntervalinMinutes','CryptoUsed'])
+        self.rowOfTransactionPair = []
+    
+    def generateCSV(self):
+        backtestResults = self.executeHistoricalBacktestForDifferentStrategy()
+        backtestResults.to_csv("backtestResults.csv")
 
-    def executeHistoricalBacktestForDifferentCrypto(self, cryptoList):
-        experimentInfo = {}
-        for crypto in cryptoList:
-            self.profits = []
-            self.inputInformation.coinSymbol = crypto
+    def executeHistoricalBacktestForDifferentStrategy(self):
+        for strategy in self.inputInformation.listOfStrategies:
+            self.strategy = strategy
+            self.executeHistoricalBacktestForDifferentCrypto()
+
+        return self.transactionPairDataFrame
+
+    def executeHistoricalBacktestForDifferentCrypto(self):
+        for crypto in self.inputInformation.cryptoList:
+            self.coinSymbol = crypto
+            self.executeHistoricalBacktestForDifferentTimeInterval()
+
+    def executeHistoricalBacktestForDifferentTimeInterval(self):
+        for timeInterval in self.inputInformation.backtestTimeIntervalList:
+            self.timeInterval = timeInterval
             self.executeHistoricalBacktest()
-            experimentInfo[crypto] = self.profits
-        with open('backtestResult.json', 'w') as outfile:
-            json.dump(experimentInfo, outfile)
-    
+            self.resetEnvironment()
+
+    def resetEnvironment(self):
+        self.cryptoAvailable = 0
+        self.dolarsAvailable = self.inputInformation.dolarsAvailable
+        self.strategy.hasAlreadyBought = False
+        self.rowOfTransactionPair = []    
+
     def executeHistoricalBacktest(self):
-        crypto = self.inputInformation.coinSymbol
-        self.backtestClosingPrices=self.marketData.getClosingPricesBetweenDates(crypto.upper())
-        print("\nExecuting historical backtest on {}".format(crypto))
+        self.backtestClosingPrices=self.marketData.getClosingPricesBetweenDates(self.coinSymbol.upper(),self.timeInterval)
+        print("\nExecuting historical backtest on {} for a candle frequency of {}".format(self.coinSymbol,self.timeInterval))
         deltaDates=dateparser.parse(self.inputInformation.finalDate)-dateparser.parse(self.inputInformation.initialDate)
-        minuteinOneDay=1440
+        candlesinOneDay = self.calculateNumberOfCandlesPerDay()
+        
         for day in range(deltaDates.days):
-            self.resetCurrency()            
-            self.dailyPrices = self.backtestClosingPrices[minuteinOneDay*day:minuteinOneDay*(day+1)]
+            self.dailyPrices = self.backtestClosingPrices[candlesinOneDay*day:candlesinOneDay*(day+1)]
             self.executeSingleBacktest()
-            self.calculateNetProfit()
-            profit = round(self.wealthInDolars-100,2)
-            print("\tDay {} - Profits = {} % ".format(day+1, profit))
-    
-    def calculateNetProfit(self):
-        self.profits.append(self.wealthInDolars-100)
+        #    print("\tDay {} - Profits = {} % ".format(day+1, profit))
+            
+            if self.withdraw == True:
+                self.withdraw = False
+                break  
+
+    def calculateNumberOfCandlesPerDay(self):
+        minuteinOneDay=1440
+        timeIntervalInteger=int(re.search(r'\d+', self.timeInterval).group())
+        return int(minuteinOneDay/timeIntervalInteger)
 
     def executeSingleBacktest(self):
-        iteration = 0
-        for backtestClosingPrice in self.dailyPrices[self.indicators.RSIPeriodsConsidered:]:
-            initial_min = iteration
-            final_min = self.indicators.RSIPeriodsConsidered + iteration
-            self.minutePrices = self.dailyPrices[initial_min:final_min]
-            self.executeStrategy(self.minutePrices)
-            newPrice = backtestClosingPrice
-            self.wealthInDolars = self.dolarsAvailable + self.cryptoAvailable * newPrice
-            iteration += 1
+        for backtestCandle in enumerate(self.dailyPrices[self.indicators.RSIPeriodsConsidered:]):
+            iteration = backtestCandle[0]
+            initialCandle = iteration
+            finalCandle = self.indicators.RSIPeriodsConsidered + iteration
+            self.minutePrices = self.dailyPrices[initialCandle:finalCandle]
+            self.executeStrategy()
 
-    def executeStrategy(self,backtestClosingPrices):
-        self.indicators.updateRSI(backtestClosingPrices)
+            if self.withdraw == True:
+                break
+            
+    def executeStrategy(self):
+        self.indicators.updateRSI(self.minutePrices)
         #print("-- Price = {} - RSI = {}".format(closingPrices[-1:].values[0],self.strategy.RSI))
-        self.tryToBuy(backtestClosingPrices[-1:].values[0])
-        self.tryToSell(backtestClosingPrices[-1:].values[0])
+        self.tryToBuy()
+        self.tryToSell()
         
-    def tryToBuy(self,backtestClosingPrice):
+    def tryToBuy(self):
+        backtestClosingPrice = self.minutePrices[-1:]
         if self.strategy.shouldItBuy(self.indicators) == True and self.strategy.hasAlreadyBought == False:
             #print("####BUY####",self.strategy.RSI)
-            self.cryptoAvailable = self.dolarsAvailable / backtestClosingPrice
+            self.dollarsExpended = self.dolarsAvailable
+            self.cryptoAvailable = (self.dolarsAvailable / backtestClosingPrice.values[0])*(1-self.inputInformation.fee)            
             self.dolarsAvailable = 0
             self.strategy.hasAlreadyBought = True
-
-    def tryToSell(self,backtestClosingPrice):
+            
+            dateofBuy=backtestClosingPrice.index.values[0]
+            infoCollectedList = [dateofBuy,backtestClosingPrice.values[0]]
+            self.collectRowOfTransactionPair(infoCollectedList)
+    
+    def tryToSell(self):
+        backtestClosingPrice = self.minutePrices[-1:]
         if self.strategy.shouldItSell(self.indicators) == True and self.strategy.hasAlreadyBought == True:
             #print("####SELL####",self.strategy.RSI)
-            self.dolarsAvailable = backtestClosingPrice * self.cryptoAvailable
+            cryptoWealthInDollars = backtestClosingPrice.values[0] * self.cryptoAvailable
+            self.dolarsAvailable = cryptoWealthInDollars*(1-self.inputInformation.fee)
+            self.strategy.hasAlreadyBought = False
+
+            dateofSell = backtestClosingPrice.index.values[0]
+            dollarsAvailable = self.dolarsAvailable
+            cryptoAvailable = self.cryptoAvailable
+            infoCollectedList = [dateofSell,backtestClosingPrice.values[0],dollarsAvailable,cryptoAvailable]
+            self.collectRowOfTransactionPair(infoCollectedList)
+
             self.cryptoAvailable = 0
-            self.strategy.hasAlreadyBought = False   
-     
-    def resetCurrency(self):
-        self.dolarsAvailable = 100
-        self.cryptoAvailable = 0
-        self.wealthInDolars = 0
-        self.strategy.hasAlreadyBought = False
+            
+            exposition = self.calculateExposition()
+            profitWithFee =self.calculateNetProfit(withFee=True)
+            isWinnerWithFee = self.calculateWinner(profitWithFee)
+            strategyUsed = self.strategy.codeName
+            timeInterval = self.timeInterval
+            cryptoUsed = self.coinSymbol
+            infoCollectedList = [exposition,profitWithFee,isWinnerWithFee,strategyUsed,timeInterval,cryptoUsed]
+            self.collectRowOfTransactionPair(infoCollectedList)
+            
+            newIndex=len(self.transactionPairDataFrame)
+            self.transactionPairDataFrame.loc[newIndex]=self.rowOfTransactionPair
+            self.rowOfTransactionPair = []
+            minDollarsToTrade = 10
+            if self.dolarsAvailable < minDollarsToTrade:
+                print('ALF se quedo pato !!!')
+                self.withdraw = True
+            
+
+    def calculateNetProfit(self,withFee):
+        buycost = self.rowOfTransactionPair[1]
+        sellcost = self.rowOfTransactionPair[3]
+        if withFee == False:
+            return (sellcost-buycost)/buycost
+        else:
+            return (self.dolarsAvailable-self.dollarsExpended)/self.dollarsExpended
+
+
+    def calculateExposition(self):
+        buyDate = self.rowOfTransactionPair[0]
+        sellDate = self.rowOfTransactionPair[2]
+        timeofExposition = sellDate - buyDate
+        timeIntervalInteger = int(re.search(r'\d+', self.timeInterval).group())
+        numberOfCandlesInExposition=(timeofExposition.astype('timedelta64[m]')/timeIntervalInteger).astype('int')
         
-    def plotProfits(self):
-        with open('backtestResult.json') as json_file:
-            profits = json.load(json_file)
-        self.plotOverallProfits(profits,cryptoList)
-        self.plotBoxplotProfits(profits)
-    
-    def plotOverallProfits(self,profits,cryptoList):
-        print("\nOverall profits")
-        for coin,profits in profits.items():
-            cumulativeProfit = 1
-            wealth = [cumulativeProfit]
-            for profit in profits:
-                cumulativeProfit  = cumulativeProfit*(1+profit/100)
-                wealth.append(100*(cumulativeProfit-1))
-            cumulativeProfit -= 1
-            print("\t {}: {} %".format(coin,cumulativeProfit*100))
-            plt.plot(wealth)
-        plt.ylabel("Revenue over initial investment [%]")
-        plt.xlabel("Days")
-        plt.title("Overall profits using Momentum Strategy")
-        plt.legend(labels = list(map(str.upper,cryptoList)))
-        plt.show()
-    
-    def plotBoxplotProfits(self,profits):
-        _ , ax = plt.subplots()
-        boxplot = ax.boxplot(x = list(profits.values()), showmeans = True, showfliers = False, meanline = True, labels = ['ETH','ADA','BTC','DOGE'])
-        coinCount = 1
-        for profitsValues in profits.values():
-            profitList = list(profitsValues)
-            plt.scatter(x = [coinCount+ (random.random()-0.5)*0.05 for _ in profitList], y = profitList , alpha = 0.4, s = 15)
-            coinCount += 1
-        plt.ylabel("Profits over initial investment [%]")
-        plt.xlabel("Crypto currency")
-        plt.title("Profits using Momentum Strategy")
-        plt.legend([boxplot['medians'][0], boxplot['means'][0]], ['Median', 'Mean'])
-        plt.show()
+        return numberOfCandlesInExposition
+
+    def calculateWinner(self,profit):
+        if profit !=0:
+            return (profit/abs(profit)).clip(min=0)
+        else:
+            return 0
+
+    def collectRowOfTransactionPair(self,collectedInfo):
+            for info in collectedInfo:
+                self.rowOfTransactionPair.append(info)
+
 
 backtest = Backtest()
-cryptoList = ['ethusdt','adausdt','btcusdt','dogeusdt']
-backtest.executeHistoricalBacktestForDifferentCrypto(cryptoList)
-backtest.plotProfits()
+backtest.generateCSV()
