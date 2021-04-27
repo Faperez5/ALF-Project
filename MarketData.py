@@ -12,6 +12,8 @@ class MarketData:
         self.client = Client(api_key=apiKey,api_secret=secretKey)
         self.historicalData = pd.DataFrame()
         self.closingPrices = pd.DataFrame()
+        self.lowerPrices = pd.DataFrame()
+        self.lastClosedCandle = {}
         self.updateHistoricalData()
         self.setInitialClosingPrices()
 
@@ -40,8 +42,9 @@ class MarketData:
     
     def setInitialClosingPrices(self):
         self.closingPrices = self.historicalData['close'].astype('float')
+        self.lowerPrices = self.historicalData['low'].astype('float')
 
-    def getClosingPricesBetweenDates(self,coin,timeInterval):
+    def getPricesBetweenDates(self,coin,timeInterval):
         dateTime1 = dateparser.parse(self.inputInformation.initialDate)
         dateTime2 = dateparser.parse(self.inputInformation.finalDate)
         timeStamp1 = int(datetime.timestamp(dateTime1) * 1000)
@@ -62,10 +65,11 @@ class MarketData:
         backtestFormatData.columns=['open','high','low','close',
                                     'volume','close_time','asset_volume',
                                     'trade_number','taker_buy_base','taker_buy_quote']        
-        backtestTimeAndPrices=backtestFormatData['close'].astype('float')
+        backtestClosePrices=backtestFormatData['close'].astype('float')
+        backtestLowerPrices=backtestFormatData['low'].astype('float')
         
             
-        return backtestTimeAndPrices
+        return backtestClosePrices, backtestLowerPrices
 
 
 

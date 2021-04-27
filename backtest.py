@@ -1,4 +1,5 @@
 from MomentumStategy import MomentumStategy
+from EMAStrategy import TendencyEMAStategy
 from MarketData import MarketData
 from InputInformation import InputInformation
 from MarketIndicators import MarketIndicators
@@ -18,6 +19,7 @@ class Backtest:
         self.marketData=MarketData()
         self.indicators = MarketIndicators(self.marketData)
         self.backtestClosingPrices = pd.DataFrame()
+        self.backtestLowestPrices = pd.DataFrame()
         self.strategy = None
         self.timeInterval = ""
         self.coinSymbol = ""
@@ -26,6 +28,7 @@ class Backtest:
         self.cryptoAvailable = 0
         self.backtestClosingPrices = pd.DataFrame()
         self.dailyPrices = pd.DataFrame()
+        self.dailyLowestPrices = pd.DataFrame()
         self.minutePrices = pd.DataFrame()
         self.withdraw = False
         self.transactionPairDataFrame = pd.DataFrame(columns=['BuyDate','BuyPrice','SellDate','SellPrice','DollarsObtained','CryptoSold','Exposition','TransactionProfit','Winner','StrategyUsed','TimeIntervalinMinutes','CryptoUsed'])
@@ -60,13 +63,15 @@ class Backtest:
         self.rowOfTransactionPair = []    
 
     def executeHistoricalBacktest(self):
-        self.backtestClosingPrices=self.marketData.getClosingPricesBetweenDates(self.coinSymbol.upper(),self.timeInterval)
+        self.backtestClosingPrices, self.backtestLowestPrices =self.marketData.getPricesBetweenDates(self.coinSymbol.upper(),self.timeInterval)
         print("\nExecuting historical backtest on {} for a candle frequency of {}".format(self.coinSymbol,self.timeInterval))
         deltaDates=dateparser.parse(self.inputInformation.finalDate)-dateparser.parse(self.inputInformation.initialDate)
         candlesinOneDay = self.calculateNumberOfCandlesPerDay()
         
         for day in range(deltaDates.days):
+            print("Un nuevo dia: ", day)
             self.dailyPrices = self.backtestClosingPrices[candlesinOneDay*day:candlesinOneDay*(day+1)]
+            self.dailyLowestPrices = self.backtestLowestPrices[candlesinOneDay*day:candlesinOneDay*(day+1)]
             self.executeSingleBacktest()
         #    print("\tDay {} - Profits = {} % ".format(day+1, profit))
             
@@ -91,14 +96,21 @@ class Backtest:
                 break
             
     def executeStrategy(self):
-        self.indicators.updateRSI(self.minutePrices)
-        #print("-- Price = {} - RSI = {}".format(closingPrices[-1:].values[0],self.strategy.RSI))
+        self.indicators.updateAllIndicatores(self.minutePrices,self.backtestLowestPrices)
+        #print("-- Price = {} - RSI = {}".format(self.minutePrices[-1:].values[0],self.indicators.RSI))
         self.tryToBuy()
         self.tryToSell()
+    
+    def tryToApplyStopLoss(self):
+        backtestClosingPrice = self.minutePrices[-1:]
+        if self.strategy.isPriceUnderStopLoss(backtestClosingPrice, self.indicators):
+            self.dolarsAvailable = backtestClosingPrice * self.cryptoAvailable * (1-self.inputInformation.fee) 
+            self.cryptoAvailable = 0
+            self.strategy.hasAlreadyBought = False
         
     def tryToBuy(self):
         backtestClosingPrice = self.minutePrices[-1:]
-        if self.strategy.shouldItBuy(self.indicators) == True and self.strategy.hasAlreadyBought == False:
+        if self.strategy.shouldItBuy(self.indicators) == True :
             #print("####BUY####",self.strategy.RSI)
             self.dollarsExpended = self.dolarsAvailable
             self.cryptoAvailable = (self.dolarsAvailable / backtestClosingPrice.values[0])*(1-self.inputInformation.fee)            
@@ -111,7 +123,7 @@ class Backtest:
     
     def tryToSell(self):
         backtestClosingPrice = self.minutePrices[-1:]
-        if self.strategy.shouldItSell(self.indicators) == True and self.strategy.hasAlreadyBought == True:
+        if self.strategy.shouldItSell(self.indicators) == True:
             #print("####SELL####",self.strategy.RSI)
             cryptoWealthInDollars = backtestClosingPrice.values[0] * self.cryptoAvailable
             self.dolarsAvailable = cryptoWealthInDollars*(1-self.inputInformation.fee)

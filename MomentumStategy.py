@@ -16,6 +16,9 @@ class MomentumStategy:
         if indicators.RSI > self.rsiUpperLimit and self.hasAlreadyBought == True:
             return True
         return False
+    
+    def isPriceUnderStopLoss(self,price,indicators):
+        return False
 
 
     

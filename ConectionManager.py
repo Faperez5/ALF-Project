@@ -1,4 +1,5 @@
 from MomentumStategy import MomentumStategy
+from EMAStrategy import TendencyEMAStategy
 from InputInformation import InputInformation
 from MarketData import MarketData
 from MarketIndicators import MarketIndicators
@@ -6,16 +7,17 @@ import json
 import websocket
 import pandas as pd
 from datetime import datetime
+
 class ConectionManager:
 
     def __init__(self):
         self.inputInformation = InputInformation()
-        self.strategy = MomentumStategy(30,70)
+        self.strategy = TendencyEMAStategy()
         self.marketData = MarketData()
         self.indicators = MarketIndicators(self.marketData)
         self.collectedCandles = self.marketData.closingPrices
-        self.indicators.updateRSI(self.collectedCandles)
-        print("Initial RSI: {}".format(self.indicators.RSI))
+        self.indicators.updateAllIndicatores(self.collectedCandles, self.marketData.lowerPrices)
+        print(self.indicators)
         self.socketSource = "wss://stream.binance.com:9443/ws/{}@kline_{}".format(self.inputInformation.coinSymbol,
                                                                                  self.inputInformation.timeInterval)
         self.ws = websocket.WebSocketApp(self.socketSource,
@@ -28,7 +30,7 @@ class ConectionManager:
         print(error)
 
     def on_open(self,ws):
-        print("Opened conection")
+        print("\nOpened conection")
 
     def on_message(self, ws, message):
         jsonMessage = json.loads(message)
@@ -39,19 +41,27 @@ class ConectionManager:
     def manageNewCandle(self,newCandle):
         candleIsClosed = newCandle['x']
         if candleIsClosed == True :
+            print("\nNew Candle")
+            self.marketData.lastClosedCandle = newCandle
             closePrice = float(newCandle['c'])
+            lowestPrice = float(newCandle['l'])
             timeofClose = newCandle['T']
             readableDate=datetime.fromtimestamp(int(timeofClose+1)/1000)
-            self.collectedCandles.loc[readableDate] = closePrice 
-            self.indicators.updateRSI(self.collectedCandles)
-            print("Current RSI: {}".format(self.indicators.RSI))
+            self.collectedCandles.loc[readableDate] = closePrice
+            self.marketData.lowerPrices.loc[readableDate] = lowestPrice
+            self.indicators.updateAllIndicatores(self.collectedCandles,self.marketData.lowerPrices)
+            print(self.indicators)
 
         
     def on_close(self, ws):
-        print("Closed conection")
+        print("\nClosed conection")
     
     def executeTradeLogic(self):
-        if self.strategy.shouldItBuy(self.indicators) == True :
+        lastLowestPrice = self.marketData.lastClosedCandle['l']
+        if self.strategy.isPriceUnderStopLoss(lastLowestPrice,self.indicators):
+            print('### STOP LOSS: SELL ALL ###')
+
+        elif self.strategy.shouldItBuy(self.indicators) == True :
             print('###ALF HAS BOUGHT {}###'.format(self.inputInformation.coinSymbol.upper()[0:3]))
             print("Date of purchase: {}".format(self.collectedCandles.index[-1]))
             #TO DO: execute operation with Binance Client
