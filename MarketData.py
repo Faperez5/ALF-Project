@@ -44,7 +44,7 @@ class MarketData:
         self.closingPrices = self.historicalData['close'].astype('float')
         self.lowerPrices = self.historicalData['low'].astype('float')
 
-    def getPricesBetweenDates(self,coin,timeInterval):
+    def getCandlesBetweenDates(self,coin,timeInterval):
         dateTime1 = dateparser.parse(self.inputInformation.initialDate)
         dateTime2 = dateparser.parse(self.inputInformation.finalDate)
         timeStamp1 = int(datetime.timestamp(dateTime1) * 1000)
@@ -65,11 +65,10 @@ class MarketData:
         backtestFormatData.columns=['open','high','low','close',
                                     'volume','close_time','asset_volume',
                                     'trade_number','taker_buy_base','taker_buy_quote']        
-        backtestClosePrices=backtestFormatData['close'].astype('float')
-        backtestLowerPrices=backtestFormatData['low'].astype('float')
+        
         
             
-        return backtestClosePrices, backtestLowerPrices
+        return backtestFormatData
 
 
 

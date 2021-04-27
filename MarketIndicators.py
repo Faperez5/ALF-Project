@@ -44,7 +44,7 @@ class MarketIndicators:
         rs = upMovingAverage / downMovingAverage
         rsi = 100 - 100 / (1 + rs)
         return rsi[-1:].values[0]
-        
+
     def calculateEMA(self, recentPrices, periodsConsidered):
         return recentPrices.ewm(com = periodsConsidered, adjust = False).mean()[-1:].values[0]
 
@@ -55,11 +55,11 @@ class MarketIndicators:
 
     def calculateATR(self,recentPrices):
         rangeOfCalculation = 14
-        rango = recentPrices[:-rangeOfCalculation]
+        rango = recentPrices[-rangeOfCalculation:]
         atr = np.std(rango)
         return atr
 
     def calculateRecentLowestPrice(self,lowestPrices):
         periodsConsidered = 25
-        lowestPrices = lowestPrices[:-periodsConsidered]
+        lowestPrices = lowestPrices[-periodsConsidered:]
         return min(lowestPrices)

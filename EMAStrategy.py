@@ -1,8 +1,9 @@
 class TendencyEMAStategy:
 
     def __init__(self):
-        self.lowerBoundATR = 0.06
+        self.lowerBoundATR = 0.00
         self.hasAlreadyBought = False
+        self.codeName = "EMA_10_20"
 
     def shouldItBuy(self,indicators):
         if self.hasAlreadyBought:
