@@ -1,7 +1,8 @@
 class TendencyEMAStategy:
 
     def __init__(self):
-        self.lowerBoundATR = 0.00
+        self.minDollarsToTrade = 10
+        self.lowerBoundATR = 0.00 # Revisar con team
         self.hasAlreadyBought = False
         self.codeName = "EMA_10_20"
 

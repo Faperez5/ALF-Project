@@ -9,12 +9,12 @@ class InputInformation:
         self.timeInterval = '1m'
 
         ## Backtest Inputs ##
-        self.backtestTimeIntervalList = ["5m"]
+        self.backtestTimeIntervalList = ["15m"]
         self.initialDate = 'March 25, 2021 '
         self.finalDate = 'April 05, 2021'
         self.dolarsAvailable = 100
         self.fee = 0.001
         self.cryptoList = ['adausdt']
-        self.listOfStrategies = [ TendencyEMAStategy()]
+        self.listOfStrategies = [ TendencyEMAStategy(), MomentumStategy(30,70) ]
 
   

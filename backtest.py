@@ -3,37 +3,29 @@ from EMAStrategy import TendencyEMAStategy
 from MarketData import MarketData
 from InputInformation import InputInformation
 from MarketIndicators import MarketIndicators
-import numpy as np
 import pandas as pd
-import math
-import random
-import json
 import dateparser
 import re
 
 class Backtest:
     
-    def __init__(self):
+    def __init__(self): 
         self.inputInformation = InputInformation() 
         self.marketData=MarketData()
         self.indicators = MarketIndicators(self.marketData)
-        self.allHistoricalCandles = pd.DataFrame()
-        self.backtestClosingPrices = pd.DataFrame()
-        self.backtestLowestPrices = pd.DataFrame()
-        self.backtestClosingPrices = pd.DataFrame()
-        self.dailyPrices = pd.DataFrame()
-        self.dailyLowestPrices = pd.DataFrame()
-        self.minutePrices = pd.DataFrame()
-        self.dolarsAvailable = self.inputInformation.dolarsAvailable
-        self.candlesUntilWeCanTrade = 25
         self.strategy = None
         self.currenPrice = None
         self.withdraw = False
         self.timeInterval = ""
         self.coinSymbol = ""
+        self.dolarsAvailable = self.inputInformation.dolarsAvailable
+        self.candlesUntilWeCanTrade = 25
         self.exposition = 0
         self.dollarsExpended = 0
         self.cryptoAvailable = 0
+        self.allHistoricalCandles = pd.DataFrame()
+        self.closePrices = pd.DataFrame()
+        self.lowestPrices = pd.DataFrame()
         self.transactionPairDataFrame = pd.DataFrame(columns=['BuyDate','BuyPrice','SellDate','SellPrice',
                                                             'DollarsObtained','CryptoSold','Exposition',
                                                             'ProfitInDolars','Winner','StrategyUsed',
@@ -65,79 +57,78 @@ class Backtest:
     def executeHistoricalBacktest(self):
         print("Strategy: {} | Coin: {} |  Time interval: {}".format(self.strategy.codeName, self.coinSymbol,self.timeInterval)) 
         candleCount = 0
-        for _, newCandle in self.allHistoricalCandles.iterrows():
+        for date , newCandle in self.allHistoricalCandles.iterrows():
             candleCount += 1
             if candleCount < self.candlesUntilWeCanTrade:
                 continue
-            if (candleCount % 100) ==0:
-                print("Iteracion: ",candleCount)
             revealedCandlesSoFar = self.allHistoricalCandles[:candleCount]
             self.closePrices = revealedCandlesSoFar['close'].astype('float')
             self.lowestPrices = revealedCandlesSoFar['low'].astype('float')
             self.currentCandle = newCandle
             self.executeStrategy()
-
-            #Ordenar esto
             if self.withdraw == True:
-                self.withdraw = False
                 break  
 
     def executeStrategy(self):
         self.exposition += 1
         self.currenPrice = float(self.currentCandle['close'])
         self.indicators.updateAllIndicatores(self.closePrices, self.lowestPrices)
-        self.tryToApplyStopLoss()
-        self.tryToBuy()
-        self.tryToSell()
-    
-    def tryToApplyStopLoss(self):
-        if self.strategy.isPriceUnderStopLoss(self.currenPrice, self.indicators):  # No esta guardando en el excel
-            self.dolarsAvailable = self.currenPrice * self.cryptoAvailable * (1-self.inputInformation.fee) 
-            self.cryptoAvailable = 0
-            self.strategy.hasAlreadyBought = False
+        if self.strategy.isPriceUnderStopLoss(self.currenPrice, self.indicators):
+            self.applyStopLoss()
+            return
+        if self.strategy.shouldItBuy(self.indicators):
+            self.buy()
+            return
+        if self.strategy.shouldItSell(self.indicators):
+            self.sell()
         
-    def tryToBuy(self):
-        if self.strategy.shouldItBuy(self.indicators) == True :
-            self.dollarsExpended = self.dolarsAvailable
-            self.cryptoAvailable = (self.dolarsAvailable / self.currenPrice)*(1-self.inputInformation.fee)            
-            self.dolarsAvailable = 0
-            self.strategy.hasAlreadyBought = True
-            self.exposition = 0
-            
-            #Separa el Metodo
-            dateOfBuy = self.currentCandle["close_time"]
-            dateFormatted = dateparser.parse(str(dateOfBuy))
-            infoCollectedList = [dateFormatted,self.currenPrice]
-            self.collectRowOfTransactionPair(infoCollectedList)
     
-    def tryToSell(self):
-        if self.strategy.shouldItSell(self.indicators) == True:
-            self.dolarsAvailable = self.currenPrice * self.cryptoAvailable * (1-self.inputInformation.fee)
-            self.strategy.hasAlreadyBought = False
-
-            dateOfSell = self.currentCandle["close_time"]
-            dateFormatted = dateparser.parse(str(dateOfSell))
-            infoCollectedList = [dateFormatted, self.currenPrice, self.dolarsAvailable, self.cryptoAvailable]
-            self.collectRowOfTransactionPair(infoCollectedList)
-
-            self.cryptoAvailable = 0
-            
-            exposition = self.exposition
-            profitWithFee =self.calculateNetProfit(withFee=True)
-            isWinnerWithFee = self.calculateWinner(profitWithFee)
-            strategyUsed = self.strategy.codeName
-            timeInterval = self.timeInterval
-            cryptoUsed = self.coinSymbol
-            infoCollectedList = [exposition,profitWithFee,isWinnerWithFee,strategyUsed,timeInterval,cryptoUsed]
-            self.collectRowOfTransactionPair(infoCollectedList)
-            
-            newIndex=len(self.transactionPairDataFrame)
-            self.transactionPairDataFrame.loc[newIndex]=self.rowOfTransactionPair
-            self.rowOfTransactionPair = []
-            minDollarsToTrade = 10
-            if self.dolarsAvailable < minDollarsToTrade:
-                print('ALF se quedo pato !!!')
-                self.withdraw = True
+    def applyStopLoss(self):
+        self.sell()
+        
+    def buy(self):
+        self.dollarsExpended = self.dolarsAvailable
+        self.cryptoAvailable = (self.dolarsAvailable / self.currenPrice)*(1-self.inputInformation.fee)            
+        self.dolarsAvailable = 0
+        self.strategy.hasAlreadyBought = True
+        self.exposition = 0
+        
+        dateOfBuy = self.currentCandle["close_time"]
+        dateFormatted = dateparser.parse(str(dateOfBuy))
+        infoCollectedList = [dateFormatted,self.currenPrice]
+        self.collectRowOfTransactionPair(infoCollectedList)
+    
+    def sell(self):
+        self.dolarsAvailable = self.currenPrice * self.cryptoAvailable * (1-self.inputInformation.fee)
+        dateOfSell = self.currentCandle["close_time"]
+        dateFormatted = dateparser.parse(str(dateOfSell))
+        infoCollectedList = [dateFormatted, self.currenPrice, self.dolarsAvailable, self.cryptoAvailable]
+        self.collectRowOfTransactionPair(infoCollectedList)
+        self.cryptoAvailable = 0
+        self.strategy.hasAlreadyBought = False
+        self.addNewTransactionPair()
+        self.checkIfBadTradingLimitMet()
+        
+    def addNewTransactionPair(self):
+        exposition = self.exposition
+        profitWithFee =self.calculateNetProfit(withFee=True)
+        isWinnerWithFee = self.calculateWinner(profitWithFee)
+        strategyUsed = self.strategy.codeName
+        timeInterval = self.timeInterval
+        cryptoUsed = self.coinSymbol
+        infoCollectedList = [exposition,profitWithFee,isWinnerWithFee,strategyUsed,timeInterval,cryptoUsed]
+        self.collectRowOfTransactionPair(infoCollectedList)
+        
+        newIndex=len(self.transactionPairDataFrame)
+        self.transactionPairDataFrame.loc[newIndex] = self.rowOfTransactionPair
+        print("\tTrade Closed. Profits: {} USD , Exposition: {}".format(round(profitWithFee,3),exposition))
+        self.rowOfTransactionPair = []
+        
+    
+    def checkIfBadTradingLimitMet(self):
+        if self.dolarsAvailable < self.strategy.minDollarsToTrade:
+            print('Horrible results. Aborting trades.')
+            self.withdraw = True
 
     def calculateNetProfit(self,withFee):
         return self.dolarsAvailable-self.dollarsExpended
@@ -148,8 +139,8 @@ class Backtest:
         return 0
 
     def collectRowOfTransactionPair(self,collectedInfo):
-            for info in collectedInfo:
-                self.rowOfTransactionPair.append(info)
+        for info in collectedInfo:
+            self.rowOfTransactionPair.append(info)
     
     def resetEnvironment(self):  #Revisar correcto reseteo
         self.cryptoAvailable = 0
@@ -160,7 +151,7 @@ class Backtest:
     
     def generateCSV(self):
         backtestResults = self.transactionPairDataFrame
-        backtestResults.to_csv("backtestResults.csv",sep=';',decimal=',')
+        backtestResults.to_csv("backtestResults.csv", sep=';',decimal=',')
 
 
 backtest = Backtest()
