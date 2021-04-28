@@ -1,7 +1,6 @@
 class MomentumStategy:
 
     def __init__(self,LowerRSI,UpperRSI):
-        self.minDollarsToTrade = 10
         self.hasAlreadyBought = False
         self.rsiUpperLimit = UpperRSI
         self.rsiLowerLimit = LowerRSI

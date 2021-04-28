@@ -14,11 +14,12 @@ class Backtest:
         self.marketData=MarketData()
         self.indicators = MarketIndicators(self.marketData)
         self.strategy = None
-        self.currenPrice = None
+        self.currentPrice = None
         self.withdraw = False
         self.timeInterval = ""
         self.coinSymbol = ""
         self.dolarsAvailable = self.inputInformation.dolarsAvailable
+        self.minDollarsToTradeInBinance = 10
         self.candlesUntilWeCanTrade = 25
         self.exposition = 0
         self.dollarsExpended = 0
@@ -56,9 +57,7 @@ class Backtest:
 
     def executeHistoricalBacktest(self):
         print("Strategy: {} | Coin: {} |  Time interval: {}".format(self.strategy.codeName, self.coinSymbol,self.timeInterval)) 
-        candleCount = 0
-        for date , newCandle in self.allHistoricalCandles.iterrows():
-            candleCount += 1
+        for candleCount , (date, newCandle) in enumerate(self.allHistoricalCandles.iterrows()):
             if candleCount < self.candlesUntilWeCanTrade:
                 continue
             revealedCandlesSoFar = self.allHistoricalCandles[:candleCount]
@@ -71,9 +70,9 @@ class Backtest:
 
     def executeStrategy(self):
         self.exposition += 1
-        self.currenPrice = float(self.currentCandle['close'])
-        self.indicators.updateAllIndicatores(self.closePrices, self.lowestPrices)
-        if self.strategy.isPriceUnderStopLoss(self.currenPrice, self.indicators):
+        self.currentPrice = float(self.currentCandle['close'])
+        self.indicators.updateAllIndicators(self.closePrices, self.lowestPrices)
+        if self.strategy.isPriceUnderStopLoss(self.currentPrice, self.indicators):
             self.applyStopLoss()
             return
         if self.strategy.shouldItBuy(self.indicators):
@@ -88,21 +87,21 @@ class Backtest:
         
     def buy(self):
         self.dollarsExpended = self.dolarsAvailable
-        self.cryptoAvailable = (self.dolarsAvailable / self.currenPrice)*(1-self.inputInformation.fee)            
+        self.cryptoAvailable = (self.dolarsAvailable / self.currentPrice)*(1-self.inputInformation.fee)            
         self.dolarsAvailable = 0
         self.strategy.hasAlreadyBought = True
         self.exposition = 0
         
         dateOfBuy = self.currentCandle["close_time"]
         dateFormatted = dateparser.parse(str(dateOfBuy))
-        infoCollectedList = [dateFormatted,self.currenPrice]
+        infoCollectedList = [dateFormatted,self.currentPrice]
         self.collectRowOfTransactionPair(infoCollectedList)
     
     def sell(self):
-        self.dolarsAvailable = self.currenPrice * self.cryptoAvailable * (1-self.inputInformation.fee)
+        self.dolarsAvailable = self.currentPrice * self.cryptoAvailable * (1-self.inputInformation.fee)
         dateOfSell = self.currentCandle["close_time"]
         dateFormatted = dateparser.parse(str(dateOfSell))
-        infoCollectedList = [dateFormatted, self.currenPrice, self.dolarsAvailable, self.cryptoAvailable]
+        infoCollectedList = [dateFormatted, self.currentPrice, self.dolarsAvailable, self.cryptoAvailable]
         self.collectRowOfTransactionPair(infoCollectedList)
         self.cryptoAvailable = 0
         self.strategy.hasAlreadyBought = False
@@ -111,7 +110,7 @@ class Backtest:
         
     def addNewTransactionPair(self):
         exposition = self.exposition
-        profitWithFee =self.calculateNetProfit(withFee=True)
+        profitWithFee =self.calculateNetProfit()
         isWinnerWithFee = self.calculateWinner(profitWithFee)
         strategyUsed = self.strategy.codeName
         timeInterval = self.timeInterval
@@ -126,11 +125,11 @@ class Backtest:
         
     
     def checkIfBadTradingLimitMet(self):
-        if self.dolarsAvailable < self.strategy.minDollarsToTrade:
+        if self.dolarsAvailable < self.minDollarsToTradeInBinance:
             print('Horrible results. Aborting trades.')
             self.withdraw = True
 
-    def calculateNetProfit(self,withFee):
+    def calculateNetProfit(self):
         return self.dolarsAvailable-self.dollarsExpended
 
     def calculateWinner(self,profit):
@@ -142,7 +141,7 @@ class Backtest:
         for info in collectedInfo:
             self.rowOfTransactionPair.append(info)
     
-    def resetEnvironment(self):  #Revisar correcto reseteo
+    def resetEnvironment(self): 
         self.cryptoAvailable = 0
         self.exposition = 0
         self.dolarsAvailable = self.inputInformation.dolarsAvailable
@@ -151,7 +150,7 @@ class Backtest:
     
     def generateCSV(self):
         backtestResults = self.transactionPairDataFrame
-        backtestResults.to_csv("backtestResults.csv", sep=';',decimal=',')
+        backtestResults.to_csv("backtestResults.csv", sep=';',decimal=',', index = False)
 
 
 backtest = Backtest()

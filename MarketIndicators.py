@@ -26,7 +26,7 @@ class MarketIndicators:
         output += "\n\tMACD = {}".format(self.MACD)
         return output
 
-    def updateAllIndicatores(self,recentPrices, lowestPrices):
+    def updateAllIndicators(self,recentPrices, lowestPrices):
         self.RSI = self.calculateRSI(recentPrices)
         self.EMA10 = self.calculateEMA(recentPrices, 10)
         self.EMA20 = self.calculateEMA(recentPrices, 20)
