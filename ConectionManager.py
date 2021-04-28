@@ -16,8 +16,7 @@ class ConectionManager:
         self.marketData = MarketData()
         self.indicators = MarketIndicators(self.marketData)
         self.collectedCandles = self.marketData.closingPrices
-        self.indicators.updateAllIndicators(self.collectedCandles, self.marketData.lowerPrices)
-        print(self.indicators)
+        self.indicators.updateAllIndicators(self.collectedCandles, self.marketData.lowestPrices, self.marketData.highestPrices)
         self.socketSource = "wss://stream.binance.com:9443/ws/{}@kline_{}".format(self.inputInformation.coinSymbol,
                                                                                  self.inputInformation.timeInterval)
         self.ws = websocket.WebSocketApp(self.socketSource,
@@ -45,11 +44,13 @@ class ConectionManager:
             self.marketData.lastClosedCandle = newCandle
             closePrice = float(newCandle['c'])
             lowestPrice = float(newCandle['l'])
+            highestPrice = float(newCandle['h'])
             timeofClose = newCandle['T']
             readableDate=datetime.fromtimestamp(int(timeofClose+1)/1000)
             self.collectedCandles.loc[readableDate] = closePrice
-            self.marketData.lowerPrices.loc[readableDate] = lowestPrice
-            self.indicators.updateAllIndicators(self.collectedCandles,self.marketData.lowerPrices)
+            self.marketData.lowestPrices.loc[readableDate] = lowestPrice
+            self.marketData.highestPrices.loc[readableDate] = highestPrice
+            self.indicators.updateAllIndicators(self.collectedCandles,self.marketData.lowestPrices,self.marketData.highestPrices)
             print(self.indicators)
 
         

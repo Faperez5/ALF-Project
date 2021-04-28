@@ -1,20 +1,23 @@
 import math
 import numpy as np
+import pandas as pd
 
 class MarketIndicators:
 
     def __init__(self,marketInformation):
         self.marketInformation = marketInformation
-        self.RSIPeriodsConsidered = 14
+        
         self.RSI = self.calculateRSI(self.marketInformation.closingPrices)
         self.EMA10 = self.calculateEMA(self.marketInformation.closingPrices, 10)
         self.EMA20 = self.calculateEMA(self.marketInformation.closingPrices, 20)
         self.MACD = self.calculateMACD(self.marketInformation.closingPrices)
-        self.minimalLowestPrice = self.calculateRecentLowestPrice(self.marketInformation.lowerPrices)
+        self.minimalLowestPrice = self.calculateRecentLowestPrice(self.marketInformation.lowestPrices)
         self.MA10 = None
         self.MA3 = None
         self.stochasticRSI = None
-        self.ATR = None
+        self.ATR = self.calculateATR(self.marketInformation.closingPrices,
+                                     self.marketInformation.lowestPrices, 
+                                     self.marketInformation.highestPrices)
     
     def __str__(self):
         output = "\n\tIndicators: "
@@ -26,21 +29,22 @@ class MarketIndicators:
         output += "\n\tMACD = {}".format(self.MACD)
         return output
 
-    def updateAllIndicators(self,recentPrices, lowestPrices):
+    def updateAllIndicators(self, recentPrices, lowestPrices, highestPrices):
         self.RSI = self.calculateRSI(recentPrices)
         self.EMA10 = self.calculateEMA(recentPrices, 10)
         self.EMA20 = self.calculateEMA(recentPrices, 20)
         self.MACD = self.calculateMACD(recentPrices)
-        self.ATR = self.calculateATR(recentPrices)
+        self.ATR = self.calculateATR(recentPrices, lowestPrices, highestPrices)
         self.minimalLowestPrice = self.calculateRecentLowestPrice(lowestPrices)
 
 
     def calculateRSI(self,recentPrices):
-        differenceBetweenPrices = recentPrices.diff()[-self.RSIPeriodsConsidered:]
+        periodsConsidered = 14
+        differenceBetweenPrices = recentPrices.diff()[-periodsConsidered:]
         positiveDiffernece = differenceBetweenPrices.clip(lower = 0)
         negativeDifference = -1*differenceBetweenPrices.clip(upper = 0)
-        upMovingAverage = positiveDiffernece.ewm(com = self.RSIPeriodsConsidered, adjust = False).mean()
-        downMovingAverage = negativeDifference.ewm(com = self.RSIPeriodsConsidered, adjust = False).mean()
+        upMovingAverage = positiveDiffernece.ewm(com = periodsConsidered, adjust = False).mean()
+        downMovingAverage = negativeDifference.ewm(com = periodsConsidered, adjust = False).mean()
         rs = upMovingAverage / downMovingAverage
         rsi = 100 - 100 / (1 + rs)
         return rsi[-1:].values[0]
@@ -53,10 +57,21 @@ class MarketIndicators:
         ewm_24= self.calculateEMA(recentPrices,24)
         return ewm_12 - ewm_24
 
-    def calculateATR(self,recentPrices):
-        rangeOfCalculation = 14
-        rango = recentPrices[-rangeOfCalculation:]
-        atr = np.std(rango)
+    def calculateATR(self,recentPrices,lowestPrices,highestPrices):
+        periodsConsidered = 14
+        maxValues = []
+        for index,_ in enumerate(recentPrices):
+            if index == 0:
+                continue
+            close = recentPrices[index-1]
+            low = lowestPrices[index]
+            high = highestPrices[index]
+            maxValue = max(abs(high-low), abs(high-close),abs(close-low))
+            maxValues.append(maxValue)
+        
+        trueRange = pd.DataFrame(maxValues)
+        atr = trueRange.ewm(com = periodsConsidered, adjust = False).mean()[-1:].values[0][0]
+        
         return atr
 
     def calculateRecentLowestPrice(self,lowestPrices):

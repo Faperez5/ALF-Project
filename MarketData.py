@@ -12,7 +12,8 @@ class MarketData:
         self.client = Client(api_key=apiKey,api_secret=secretKey)
         self.historicalData = pd.DataFrame()
         self.closingPrices = pd.DataFrame()
-        self.lowerPrices = pd.DataFrame()
+        self.lowestPrices = pd.DataFrame()
+        self.highestPrices = pd.DataFrame()
         self.lastClosedCandle = {}
         self.updateHistoricalData()
         self.setInitialClosingPrices()
@@ -42,7 +43,9 @@ class MarketData:
     
     def setInitialClosingPrices(self):
         self.closingPrices = self.historicalData['close'].astype('float')
-        self.lowerPrices = self.historicalData['low'].astype('float')
+        self.lowestPrices = self.historicalData['low'].astype('float')
+        self.highestPrices = self.historicalData['high'].astype('float')
+
 
     def getCandlesBetweenDates(self,coin,timeInterval):
         dateTime1 = dateparser.parse(self.inputInformation.initialDate)

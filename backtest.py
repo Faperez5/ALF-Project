@@ -25,8 +25,6 @@ class Backtest:
         self.dollarsExpended = 0
         self.cryptoAvailable = 0
         self.allHistoricalCandles = pd.DataFrame()
-        self.closePrices = pd.DataFrame()
-        self.lowestPrices = pd.DataFrame()
         self.transactionPairDataFrame = pd.DataFrame(columns=['BuyDate','BuyPrice','SellDate','SellPrice',
                                                             'DollarsObtained','CryptoSold','Exposition',
                                                             'ProfitInDolars','Winner','StrategyUsed',
@@ -61,8 +59,10 @@ class Backtest:
             if candleCount < self.candlesUntilWeCanTrade:
                 continue
             revealedCandlesSoFar = self.allHistoricalCandles[:candleCount]
-            self.closePrices = revealedCandlesSoFar['close'].astype('float')
-            self.lowestPrices = revealedCandlesSoFar['low'].astype('float')
+            closePrices = revealedCandlesSoFar['close'].astype('float')
+            lowestPrices = revealedCandlesSoFar['low'].astype('float')
+            highestPrices = revealedCandlesSoFar['high'].astype('float')
+            self.indicators.updateAllIndicators(closePrices, lowestPrices , highestPrices)
             self.currentCandle = newCandle
             self.executeStrategy()
             if self.withdraw == True:
@@ -71,7 +71,6 @@ class Backtest:
     def executeStrategy(self):
         self.exposition += 1
         self.currentPrice = float(self.currentCandle['close'])
-        self.indicators.updateAllIndicators(self.closePrices, self.lowestPrices)
         if self.strategy.isPriceUnderStopLoss(self.currentPrice, self.indicators):
             self.applyStopLoss()
             return
@@ -151,7 +150,6 @@ class Backtest:
     def generateCSV(self):
         backtestResults = self.transactionPairDataFrame
         backtestResults.to_csv("backtestResults.csv", sep=';',decimal=',', index = False)
-
 
 backtest = Backtest()
 backtest.execute()
