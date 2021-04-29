@@ -21,7 +21,7 @@ class Backtest:
         self.dolarsAvailable = self.inputInformation.dolarsAvailable
         self.candlesUntilWeCanTrade = 25
         self.exposition = 0
-        self.StopLossActivation = 0
+        self.stopLossActivation = 0
         self.dollarsExpended = 0
         self.cryptoAvailable = 0
         self.allHistoricalCandles = pd.DataFrame()
@@ -82,7 +82,7 @@ class Backtest:
     
     def applyStopLoss(self):
         if self.strategy.hasAlreadyBought == True:
-            self.activatedStopLoss = 1
+            self.stopLossActivation = 1
             self.sell()
         
     def buy(self):
@@ -91,7 +91,7 @@ class Backtest:
         self.dolarsAvailable = 0
         self.strategy.hasAlreadyBought = True
         self.exposition = 0
-        self.StopLossActivation = 0
+        self.stopLossActivation = 0
         dateOfBuy = self.currentCandle["close_time"]
         dateFormatted = dateparser.parse(str(dateOfBuy))
         infoCollectedList = [dateFormatted,self.currentPrice]
@@ -112,7 +112,7 @@ class Backtest:
         exposition = self.exposition
         profitWithFee =self.calculateProfit()
         isWinnerWithFee = self.calculateWinner(profitWithFee)
-        isStopLossActivated = self.StopLossActivation
+        isStopLossActivated = self.stopLossActivation
         strategyUsed = self.strategy.codeName
         timeInterval = self.timeInterval
         cryptoUsed = self.coinSymbol
