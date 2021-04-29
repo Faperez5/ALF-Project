@@ -59,9 +59,9 @@ class Backtest:
             if candleCount < self.candlesUntilWeCanTrade:
                 continue
             revealedCandlesSoFar = self.allHistoricalCandles[:candleCount]
-            closePrices = revealedCandlesSoFar['close'].astype('float')
-            lowestPrices = revealedCandlesSoFar['low'].astype('float')
-            highestPrices = revealedCandlesSoFar['high'].astype('float')
+            closePrices = revealedCandlesSoFar['close'][-self.candlesUntilWeCanTrade:].astype('float')
+            lowestPrices = revealedCandlesSoFar['low'][-self.candlesUntilWeCanTrade:].astype('float')
+            highestPrices = revealedCandlesSoFar['high'][-self.candlesUntilWeCanTrade:].astype('float')
             self.indicators.updateAllIndicators(closePrices, lowestPrices , highestPrices)
             self.currentCandle = newCandle
             self.executeStrategy()
@@ -79,10 +79,10 @@ class Backtest:
             return
         if self.strategy.shouldItSell(self.indicators):
             self.sell()
-        
     
     def applyStopLoss(self):
-        self.sell()
+        if self.strategy.hasAlreadyBought == True:
+            self.sell()
         
     def buy(self):
         self.dollarsExpended = self.dolarsAvailable

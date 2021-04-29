@@ -9,9 +9,9 @@ class InputInformation:
         self.timeInterval = '1m'
 
         ## Backtest Inputs ##
-        self.backtestTimeIntervalList = ["15m"]
-        self.initialDate = 'March 25, 2021 '
-        self.finalDate = 'April 05, 2021'
+        self.backtestTimeIntervalList = ["5m"]
+        self.initialDate = 'April 5, 2021 '
+        self.finalDate = 'April 19, 2021'
         self.dolarsAvailable = 100
         self.fee = 0.001
         self.cryptoList = ['adausdt']

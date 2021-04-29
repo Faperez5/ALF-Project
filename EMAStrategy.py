@@ -1,7 +1,7 @@
 class TendencyEMAStategy:
 
     def __init__(self):
-        self.lowerBoundATR = 0.06 # Revisar con team
+        #self.lowerBoundATR = 0.06 # Revisar con team
         self.lowerBoundRSI = 48
         self.upperBoundRSI = 52
         self.hasAlreadyBought = False
@@ -28,5 +28,5 @@ class TendencyEMAStategy:
         return True
 
     def isPriceUnderStopLoss(self,price,indicators):
-        stopLoss = indicators.minimalLowestPrice - 2*indicators.ATR
+        stopLoss = indicators.minimalLowestPrice - indicators.ATR
         return price <= stopLoss
