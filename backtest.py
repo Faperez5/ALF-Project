@@ -106,6 +106,7 @@ class Backtest:
         self.cryptoAvailable = 0
         self.strategy.hasAlreadyBought = False
         self.addNewTransactionPair()
+        self.noMoneytoTradeExceptionHandler()
         self.checkIfBadTradingLimitMet()
         
     def addNewTransactionPair(self):
@@ -127,15 +128,12 @@ class Backtest:
             print("\tTrade Closed. Profits: {} % , Exposition: {}".format(round(profitWithFee,5),exposition))
   
         self.rowOfTransactionPair = []
-        self.noMoneytoTradeExceptionHandler()
     
     def checkIfBadTradingLimitMet(self):
-        if not self.inputInformation.infiniteTrades:
-            if self.dolarsAvailable < self.inputInformation.minDollarsToTradeInBinance:
+        if self.dolarsAvailable < self.inputInformation.minDollarsToTradeInBinance:
                 print('Horrible results. Aborting trades.')
                 self.withdraw = True
-        else:
-            pass
+
 
     def calculateProfit(self):
         if not self.inputInformation.profitInPercentage:
