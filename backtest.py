@@ -19,15 +19,15 @@ class Backtest:
         self.timeInterval = ""
         self.coinSymbol = ""
         self.dolarsAvailable = self.inputInformation.dolarsAvailable
-        self.minDollarsToTradeInBinance = 10
         self.candlesUntilWeCanTrade = 25
         self.exposition = 0
+        self.StopLossActivation = 0
         self.dollarsExpended = 0
         self.cryptoAvailable = 0
         self.allHistoricalCandles = pd.DataFrame()
         self.transactionPairDataFrame = pd.DataFrame(columns=['BuyDate','BuyPrice','SellDate','SellPrice',
                                                             'DollarsObtained','CryptoSold','Exposition',
-                                                            'ProfitInDolars','Winner','StrategyUsed',
+                                                            'Profit','Winner','StopLossActivation','StrategyUsed',
                                                             'TimeIntervalinMinutes','CryptoUsed'])
         self.rowOfTransactionPair = []
     
@@ -82,6 +82,7 @@ class Backtest:
     
     def applyStopLoss(self):
         if self.strategy.hasAlreadyBought == True:
+            self.activatedStopLoss = 1
             self.sell()
         
     def buy(self):
@@ -90,7 +91,7 @@ class Backtest:
         self.dolarsAvailable = 0
         self.strategy.hasAlreadyBought = True
         self.exposition = 0
-        
+        self.StopLossActivation = 0
         dateOfBuy = self.currentCandle["close_time"]
         dateFormatted = dateparser.parse(str(dateOfBuy))
         infoCollectedList = [dateFormatted,self.currentPrice]
@@ -109,27 +110,38 @@ class Backtest:
         
     def addNewTransactionPair(self):
         exposition = self.exposition
-        profitWithFee =self.calculateNetProfit()
+        profitWithFee =self.calculateProfit()
         isWinnerWithFee = self.calculateWinner(profitWithFee)
+        isStopLossActivated = self.StopLossActivation
         strategyUsed = self.strategy.codeName
         timeInterval = self.timeInterval
         cryptoUsed = self.coinSymbol
-        infoCollectedList = [exposition,profitWithFee,isWinnerWithFee,strategyUsed,timeInterval,cryptoUsed]
+        infoCollectedList = [exposition,profitWithFee,isWinnerWithFee,isStopLossActivated,strategyUsed,timeInterval,cryptoUsed]
         self.collectRowOfTransactionPair(infoCollectedList)
         
         newIndex=len(self.transactionPairDataFrame)
         self.transactionPairDataFrame.loc[newIndex] = self.rowOfTransactionPair
-        print("\tTrade Closed. Profits: {} USD , Exposition: {}".format(round(profitWithFee,3),exposition))
+        if not self.inputInformation.profitInPercentage:
+            print("\tTrade Closed. Profits: {} USD , Exposition: {}".format(round(profitWithFee,3),exposition))
+        else:
+            print("\tTrade Closed. Profits: {} % , Exposition: {}".format(round(profitWithFee,5),exposition))
+  
         self.rowOfTransactionPair = []
-        
+        self.noMoneytoTradeExceptionHandler()
     
     def checkIfBadTradingLimitMet(self):
-        if self.dolarsAvailable < self.minDollarsToTradeInBinance:
-            print('Horrible results. Aborting trades.')
-            self.withdraw = True
+        if not self.inputInformation.infiniteTrades:
+            if self.dolarsAvailable < self.inputInformation.minDollarsToTradeInBinance:
+                print('Horrible results. Aborting trades.')
+                self.withdraw = True
+        else:
+            pass
 
-    def calculateNetProfit(self):
-        return self.dolarsAvailable-self.dollarsExpended
+    def calculateProfit(self):
+        if not self.inputInformation.profitInPercentage:
+            return self.dolarsAvailable-self.dollarsExpended
+        else:
+            return (self.dolarsAvailable-self.dollarsExpended)/self.dollarsExpended
 
     def calculateWinner(self,profit):
         if profit > 0:
@@ -139,6 +151,10 @@ class Backtest:
     def collectRowOfTransactionPair(self,collectedInfo):
         for info in collectedInfo:
             self.rowOfTransactionPair.append(info)
+    
+    def noMoneytoTradeExceptionHandler(self):
+        if self.dolarsAvailable == 0:
+            self.dolarsAvailable = self.inputInformation.dolarsAvailable
     
     def resetEnvironment(self): 
         self.cryptoAvailable = 0
