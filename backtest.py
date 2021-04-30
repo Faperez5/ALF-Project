@@ -21,13 +21,13 @@ class Backtest:
         self.dolarsAvailable = self.inputInformation.dolarsAvailable
         self.candlesUntilWeCanTrade = 25
         self.exposition = 0
-        self.stopLossActivation = 0
+        self.stopLossActivation = False
         self.dollarsExpended = 0
         self.cryptoAvailable = 0
         self.allHistoricalCandles = pd.DataFrame()
         self.transactionPairDataFrame = pd.DataFrame(columns=['BuyDate','BuyPrice','SellDate','SellPrice',
                                                             'DollarsObtained','CryptoSold','Exposition',
-                                                            'Profit','Winner','StopLossActivation','StrategyUsed',
+                                                            'NetProfit','PercentageProfit','Winner','StopLossActivation','StrategyUsed',
                                                             'TimeIntervalinMinutes','CryptoUsed'])
         self.rowOfTransactionPair = []
     
@@ -82,7 +82,7 @@ class Backtest:
     
     def applyStopLoss(self):
         if self.strategy.hasAlreadyBought == True:
-            self.stopLossActivation = 1
+            self.stopLossActivation = True
             self.sell()
         
     def buy(self):
@@ -106,37 +106,33 @@ class Backtest:
         self.cryptoAvailable = 0
         self.strategy.hasAlreadyBought = False
         self.addNewTransactionPair()
-        self.noMoneytoTradeExceptionHandler()
         self.checkIfBadTradingLimitMet()
         
     def addNewTransactionPair(self):
         exposition = self.exposition
-        profitWithFee =self.calculateProfit()
+        profitWithFee =self.calculateProfit(percentage = False)
+        percentageProfit = self.calculateProfit(percentage = True)
         isWinnerWithFee = self.calculateWinner(profitWithFee)
-        isStopLossActivated = self.stopLossActivation
+        isStopLossActivated = int(self.stopLossActivation)
         strategyUsed = self.strategy.codeName
         timeInterval = self.timeInterval
         cryptoUsed = self.coinSymbol
-        infoCollectedList = [exposition,profitWithFee,isWinnerWithFee,isStopLossActivated,strategyUsed,timeInterval,cryptoUsed]
+        infoCollectedList = [exposition,profitWithFee,percentageProfit,isWinnerWithFee,isStopLossActivated,strategyUsed,timeInterval,cryptoUsed]
         self.collectRowOfTransactionPair(infoCollectedList)
         
         newIndex=len(self.transactionPairDataFrame)
         self.transactionPairDataFrame.loc[newIndex] = self.rowOfTransactionPair
-        if not self.inputInformation.profitInPercentage:
-            print("\tTrade Closed. Profits: {} USD , Exposition: {}".format(round(profitWithFee,3),exposition))
-        else:
-            print("\tTrade Closed. Profits: {} % , Exposition: {}".format(round(profitWithFee,5),exposition))
+        print("\tTrade Closed. NetProfits: {} USD , Percentage: {} % , Exposition: {}".format(round(profitWithFee,3),round(percentageProfit,3),exposition))
   
         self.rowOfTransactionPair = []
     
     def checkIfBadTradingLimitMet(self):
         if self.dolarsAvailable < self.inputInformation.minDollarsToTradeInBinance:
-                print('Horrible results. Aborting trades.')
-                self.withdraw = True
+            print('Horrible results. Aborting trades.')
+            self.withdraw = True
 
-
-    def calculateProfit(self):
-        if not self.inputInformation.profitInPercentage:
+    def calculateProfit(self,percentage):
+        if not percentage:
             return self.dolarsAvailable-self.dollarsExpended
         else:
             return (self.dolarsAvailable-self.dollarsExpended)/self.dollarsExpended
@@ -149,10 +145,6 @@ class Backtest:
     def collectRowOfTransactionPair(self,collectedInfo):
         for info in collectedInfo:
             self.rowOfTransactionPair.append(info)
-    
-    def noMoneytoTradeExceptionHandler(self):
-        if self.dolarsAvailable == 0:
-            self.dolarsAvailable = self.inputInformation.dolarsAvailable
     
     def resetEnvironment(self): 
         self.cryptoAvailable = 0

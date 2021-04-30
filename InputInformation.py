@@ -17,6 +17,6 @@ class InputInformation:
         self.cryptoList = ['adausdt']
         self.minDollarsToTradeInBinance = 10
         self.listOfStrategies = [ TendencyEMAStategy(), MomentumStategy(30,70) ]
-        self.profitInPercentage = True
+        
 
   
