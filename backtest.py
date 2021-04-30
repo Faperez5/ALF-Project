@@ -91,7 +91,7 @@ class Backtest:
         self.dolarsAvailable = 0
         self.strategy.hasAlreadyBought = True
         self.exposition = 0
-        self.stopLossActivation = 0
+        self.stopLossActivation = False
         dateOfBuy = self.currentCandle["close_time"]
         dateFormatted = dateparser.parse(str(dateOfBuy))
         infoCollectedList = [dateFormatted,self.currentPrice]
