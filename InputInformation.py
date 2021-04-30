@@ -15,6 +15,8 @@ class InputInformation:
         self.dolarsAvailable = 100
         self.fee = 0.001
         self.cryptoList = ['adausdt']
+        self.minDollarsToTradeInBinance = 10
         self.listOfStrategies = [ TendencyEMAStategy(), MomentumStategy(30,70) ]
+        
 
   
