@@ -55,26 +55,24 @@ class Backtest:
 
     def executeHistoricalBacktest(self):
         print("Strategy: {} | Coin: {} |  Time interval: {}".format(self.strategy.codeName, self.coinSymbol,self.timeInterval)) 
-        
         for candleCount , (date, newCandle) in enumerate(self.allHistoricalCandles.iterrows()):
-            print(date,newCandle)
-            if candleCount < self.candlesUntilWeCanTrade:
+            if candleCount <  3*self.candlesUntilWeCanTrade:
+                self.lastCandle = newCandle
                 continue
             revealedCandlesSoFar = self.allHistoricalCandles[:candleCount]
-            closePrices = revealedCandlesSoFar['close'][-self.candlesUntilWeCanTrade:].astype('float')
-            lowestPrices = revealedCandlesSoFar['low'][-self.candlesUntilWeCanTrade:].astype('float')
-            highestPrices = revealedCandlesSoFar['high'][-self.candlesUntilWeCanTrade:].astype('float')
+            closePrices = revealedCandlesSoFar['close'].astype('float')
+            lowestPrices = revealedCandlesSoFar['low'].astype('float')
+            highestPrices = revealedCandlesSoFar['high'].astype('float')
             self.indicators.updateAllIndicators(closePrices, lowestPrices , highestPrices)
-            print(self.indicators.EMA10)
-            print(self.indicators.EMA20)
             self.currentCandle = newCandle
             self.executeStrategy()
+            self.lastCandle = newCandle
             if self.withdraw == True:
-                break  
-
+                break 
+            
     def executeStrategy(self):
         self.exposition += 1
-        self.currentPrice = float(self.currentCandle['close'])
+        self.currentPrice = float(self.currentCandle['open'])
         if self.strategy.isPriceUnderStopLoss(self.currentPrice, self.indicators):
             self.applyStopLoss()
             return
@@ -96,14 +94,14 @@ class Backtest:
         self.strategy.hasAlreadyBought = True
         self.exposition = 0
         self.stopLossActivation = False
-        dateOfBuy = self.currentCandle["close_time"]
+        dateOfBuy = self.lastCandle["close_time"]
         dateFormatted = dateparser.parse(str(dateOfBuy))
         infoCollectedList = [dateFormatted,self.currentPrice]
         self.collectRowOfTransactionPair(infoCollectedList)
     
     def sell(self):
         self.dolarsAvailable = self.currentPrice * self.cryptoAvailable * (1-self.inputInformation.fee)
-        dateOfSell = self.currentCandle["close_time"]
+        dateOfSell = self.lastCandle["close_time"]
         dateFormatted = dateparser.parse(str(dateOfSell))
         infoCollectedList = [dateFormatted, self.currentPrice, self.dolarsAvailable, self.cryptoAvailable]
         self.collectRowOfTransactionPair(infoCollectedList)
