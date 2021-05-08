@@ -1,15 +1,15 @@
 import math
 import numpy as np
 import pandas as pd
-
+import talib
 class MarketIndicators:
 
     def __init__(self,marketInformation):
         self.marketInformation = marketInformation
         
         self.RSI = self.calculateRSI(self.marketInformation.closingPrices)
-        self.EMA10 = self.calculateEMA(self.marketInformation.closingPrices, 10)
-        self.EMA20 = self.calculateEMA(self.marketInformation.closingPrices, 20)
+        self.EMA10 = talib.EMA(self.marketInformation.closingPrices.values, 10)[-1]
+        self.EMA20 = talib.EMA(self.marketInformation.closingPrices.values, 20)[-1]
         self.MACD = self.calculateMACD(self.marketInformation.closingPrices)
         self.minimalLowestPrice = self.calculateRecentLowestPrice(self.marketInformation.lowestPrices)
         self.MA10 = None
@@ -31,8 +31,8 @@ class MarketIndicators:
 
     def updateAllIndicators(self, recentPrices, lowestPrices, highestPrices):
         self.RSI = self.calculateRSI(recentPrices)
-        self.EMA10 = self.calculateEMA(recentPrices, 10)
-        self.EMA20 = self.calculateEMA(recentPrices, 20)
+        self.EMA10 = talib.EMA(recentPrices.values, 10)[-1]
+        self.EMA20 = talib.EMA(recentPrices.values, 20)[-1]
         self.MACD = self.calculateMACD(recentPrices)
         self.ATR = self.calculateATR(recentPrices, lowestPrices, highestPrices)
         self.minimalLowestPrice = self.calculateRecentLowestPrice(lowestPrices)

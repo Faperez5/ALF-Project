@@ -55,7 +55,9 @@ class Backtest:
 
     def executeHistoricalBacktest(self):
         print("Strategy: {} | Coin: {} |  Time interval: {}".format(self.strategy.codeName, self.coinSymbol,self.timeInterval)) 
+        
         for candleCount , (date, newCandle) in enumerate(self.allHistoricalCandles.iterrows()):
+            print(date,newCandle)
             if candleCount < self.candlesUntilWeCanTrade:
                 continue
             revealedCandlesSoFar = self.allHistoricalCandles[:candleCount]
@@ -63,6 +65,8 @@ class Backtest:
             lowestPrices = revealedCandlesSoFar['low'][-self.candlesUntilWeCanTrade:].astype('float')
             highestPrices = revealedCandlesSoFar['high'][-self.candlesUntilWeCanTrade:].astype('float')
             self.indicators.updateAllIndicators(closePrices, lowestPrices , highestPrices)
+            print(self.indicators.EMA10)
+            print(self.indicators.EMA20)
             self.currentCandle = newCandle
             self.executeStrategy()
             if self.withdraw == True:

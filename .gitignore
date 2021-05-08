@@ -4,7 +4,7 @@ Plots/
 *.json
 *.csv
 *.xlsx
-
+*.whl
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
