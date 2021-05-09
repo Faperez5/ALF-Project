@@ -19,7 +19,7 @@ class Backtest:
         self.timeInterval = ""
         self.coinSymbol = ""
         self.dolarsAvailable = self.inputInformation.dolarsAvailable
-        self.candlesUntilWeCanTrade = 25
+        self.candlesUntilWeCanTrade = 20
         self.exposition = 0
         self.stopLossActivation = False
         self.dollarsExpended = 0
@@ -56,7 +56,7 @@ class Backtest:
     def executeHistoricalBacktest(self):
         print("Strategy: {} | Coin: {} |  Time interval: {}".format(self.strategy.codeName, self.coinSymbol,self.timeInterval)) 
         for candleCount , (date, newCandle) in enumerate(self.allHistoricalCandles.iterrows()):
-            if candleCount <  3*self.candlesUntilWeCanTrade:
+            if candleCount <  5*self.candlesUntilWeCanTrade:
                 self.lastCandle = newCandle
                 continue
             revealedCandlesSoFar = self.allHistoricalCandles[:candleCount]
