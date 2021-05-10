@@ -3,9 +3,9 @@ from EMAStrategy import TendencyEMAStategy
 from MarketData import MarketData
 from InputInformation import InputInformation
 from MarketIndicators import MarketIndicators
+from datetime import timedelta   
 import pandas as pd
 import dateparser
-import re
 
 class Backtest:
     
@@ -44,8 +44,25 @@ class Backtest:
     def executeBacktestForDifferentTimeInterval(self):
         for timeInterval in self.inputInformation.backtestTimeIntervalList:
             self.timeInterval = timeInterval
-            self.allHistoricalCandles = self.marketData.getCandlesBetweenDates(self.coinSymbol.upper(),self.timeInterval)
+            unitTime = self.timeInterval[-1]
+            nominalTime = int(self.timeInterval[:-1])
+            convertionToMinutes = self.getConvertionUnitInMinutes(unitTime)
+            dateTime1 = dateparser.parse(self.inputInformation.initialDate) - timedelta(minutes=nominalTime * convertionToMinutes * self.candlesUntilWeCanTrade * 5)
+            dateTime2 = dateparser.parse(self.inputInformation.finalDate)
+            self.allHistoricalCandles = self.marketData.getCandlesBetweenDates(self.coinSymbol.upper(),self.timeInterval, dateTime1, dateTime2)
             self.executeBacktestForDifferentStrategy()
+    
+    def getConvertionUnitInMinutes(self, unitTime):
+        convertionToMinutes = None
+        if unitTime == "m":
+            convertionToMinutes = 1
+        if unitTime == "h":
+            convertionToMinutes = 60
+        if unitTime == "d":
+            convertionToMinutes = 60 * 24
+        return convertionToMinutes
+        
+            
     
     def executeBacktestForDifferentStrategy(self):
         for strategy in self.inputInformation.listOfStrategies:
