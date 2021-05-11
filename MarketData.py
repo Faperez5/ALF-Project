@@ -3,7 +3,6 @@ from InputInformation import InputInformation
 from binance.client import Client
 from datetime import datetime, date, timezone
 import pandas as pd
-import dateparser
 
 class MarketData:
 
@@ -70,9 +69,4 @@ class MarketData:
         
             
         return backtestFormatData
-
-
-
-
-
 

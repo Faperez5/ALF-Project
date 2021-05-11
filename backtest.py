@@ -20,6 +20,7 @@ class Backtest:
         self.coinSymbol = ""
         self.dolarsAvailable = self.inputInformation.dolarsAvailable
         self.candlesUntilWeCanTrade = 20
+        self.warmUpDataLength = 5
         self.exposition = 0
         self.stopLossActivation = False
         self.dollarsExpended = 0
@@ -47,7 +48,7 @@ class Backtest:
             unitTime = self.timeInterval[-1]
             nominalTime = int(self.timeInterval[:-1])
             convertionToMinutes = self.getConvertionUnitInMinutes(unitTime)
-            dateTime1 = dateparser.parse(self.inputInformation.initialDate) - timedelta(minutes=nominalTime * convertionToMinutes * self.candlesUntilWeCanTrade * 5)
+            dateTime1 = dateparser.parse(self.inputInformation.initialDate) - timedelta(minutes=nominalTime * convertionToMinutes * self.candlesUntilWeCanTrade * self.warmUpDataLength)
             dateTime2 = dateparser.parse(self.inputInformation.finalDate)
             self.allHistoricalCandles = self.marketData.getCandlesBetweenDates(self.coinSymbol.upper(),self.timeInterval, dateTime1, dateTime2)
             self.executeBacktestForDifferentStrategy()
@@ -73,7 +74,7 @@ class Backtest:
     def executeHistoricalBacktest(self):
         print("Strategy: {} | Coin: {} |  Time interval: {}".format(self.strategy.codeName, self.coinSymbol,self.timeInterval)) 
         for candleCount , (date, newCandle) in enumerate(self.allHistoricalCandles.iterrows()):
-            if candleCount <  5*self.candlesUntilWeCanTrade:
+            if candleCount <  self.warmUpDataLength * self.candlesUntilWeCanTrade:
                 self.lastCandle = newCandle
                 continue
             revealedCandlesSoFar = self.allHistoricalCandles[:candleCount]
