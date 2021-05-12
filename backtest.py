@@ -3,9 +3,9 @@ from EMAStrategy import TendencyEMAStategy
 from MarketData import MarketData
 from InputInformation import InputInformation
 from MarketIndicators import MarketIndicators
+from datetime import timedelta   
 import pandas as pd
 import dateparser
-import re
 
 class Backtest:
     
@@ -19,7 +19,8 @@ class Backtest:
         self.timeInterval = ""
         self.coinSymbol = ""
         self.dolarsAvailable = self.inputInformation.dolarsAvailable
-        self.candlesUntilWeCanTrade = 25
+        self.candlesUntilWeCanTrade = 20
+        self.warmUpDataLength = 5
         self.exposition = 0
         self.stopLossActivation = False
         self.dollarsExpended = 0
@@ -44,8 +45,25 @@ class Backtest:
     def executeBacktestForDifferentTimeInterval(self):
         for timeInterval in self.inputInformation.backtestTimeIntervalList:
             self.timeInterval = timeInterval
-            self.allHistoricalCandles = self.marketData.getCandlesBetweenDates(self.coinSymbol.upper(),self.timeInterval)
+            unitTime = self.timeInterval[-1]
+            nominalTime = int(self.timeInterval[:-1])
+            convertionToMinutes = self.getConvertionUnitInMinutes(unitTime)
+            dateTime1 = dateparser.parse(self.inputInformation.initialDate) - timedelta(minutes=nominalTime * convertionToMinutes * self.candlesUntilWeCanTrade * self.warmUpDataLength)
+            dateTime2 = dateparser.parse(self.inputInformation.finalDate)
+            self.allHistoricalCandles = self.marketData.getCandlesBetweenDates(self.coinSymbol.upper(),self.timeInterval, dateTime1, dateTime2)
             self.executeBacktestForDifferentStrategy()
+    
+    def getConvertionUnitInMinutes(self, unitTime):
+        convertionToMinutes = None
+        if unitTime == "m":
+            convertionToMinutes = 1
+        if unitTime == "h":
+            convertionToMinutes = 60
+        if unitTime == "d":
+            convertionToMinutes = 60 * 24
+        return convertionToMinutes
+        
+            
     
     def executeBacktestForDifferentStrategy(self):
         for strategy in self.inputInformation.listOfStrategies:
@@ -56,21 +74,23 @@ class Backtest:
     def executeHistoricalBacktest(self):
         print("Strategy: {} | Coin: {} |  Time interval: {}".format(self.strategy.codeName, self.coinSymbol,self.timeInterval)) 
         for candleCount , (date, newCandle) in enumerate(self.allHistoricalCandles.iterrows()):
-            if candleCount < self.candlesUntilWeCanTrade:
+            if candleCount <  self.warmUpDataLength * self.candlesUntilWeCanTrade:
+                self.lastCandle = newCandle
                 continue
             revealedCandlesSoFar = self.allHistoricalCandles[:candleCount]
-            closePrices = revealedCandlesSoFar['close'][-self.candlesUntilWeCanTrade:].astype('float')
-            lowestPrices = revealedCandlesSoFar['low'][-self.candlesUntilWeCanTrade:].astype('float')
-            highestPrices = revealedCandlesSoFar['high'][-self.candlesUntilWeCanTrade:].astype('float')
+            closePrices = revealedCandlesSoFar['close'].astype('float')
+            lowestPrices = revealedCandlesSoFar['low'].astype('float')
+            highestPrices = revealedCandlesSoFar['high'].astype('float')
             self.indicators.updateAllIndicators(closePrices, lowestPrices , highestPrices)
             self.currentCandle = newCandle
             self.executeStrategy()
+            self.lastCandle = newCandle
             if self.withdraw == True:
-                break  
-
+                break 
+            
     def executeStrategy(self):
         self.exposition += 1
-        self.currentPrice = float(self.currentCandle['close'])
+        self.currentPrice = float(self.currentCandle['open'])
         if self.strategy.isPriceUnderStopLoss(self.currentPrice, self.indicators):
             self.applyStopLoss()
             return
@@ -92,14 +112,14 @@ class Backtest:
         self.strategy.hasAlreadyBought = True
         self.exposition = 0
         self.stopLossActivation = False
-        dateOfBuy = self.currentCandle["close_time"]
+        dateOfBuy = self.lastCandle["close_time"]
         dateFormatted = dateparser.parse(str(dateOfBuy))
         infoCollectedList = [dateFormatted,self.currentPrice]
         self.collectRowOfTransactionPair(infoCollectedList)
     
     def sell(self):
         self.dolarsAvailable = self.currentPrice * self.cryptoAvailable * (1-self.inputInformation.fee)
-        dateOfSell = self.currentCandle["close_time"]
+        dateOfSell = self.lastCandle["close_time"]
         dateFormatted = dateparser.parse(str(dateOfSell))
         infoCollectedList = [dateFormatted, self.currentPrice, self.dolarsAvailable, self.cryptoAvailable]
         self.collectRowOfTransactionPair(infoCollectedList)

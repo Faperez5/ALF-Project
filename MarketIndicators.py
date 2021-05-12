@@ -1,7 +1,7 @@
 import math
 import numpy as np
 import pandas as pd
-
+import talib
 class MarketIndicators:
 
     def __init__(self,marketInformation):
@@ -40,38 +40,20 @@ class MarketIndicators:
 
     def calculateRSI(self,recentPrices):
         periodsConsidered = 14
-        differenceBetweenPrices = recentPrices.diff()[-periodsConsidered:]
-        positiveDiffernece = differenceBetweenPrices.clip(lower = 0)
-        negativeDifference = -1*differenceBetweenPrices.clip(upper = 0)
-        upMovingAverage = positiveDiffernece.ewm(com = periodsConsidered, adjust = False).mean()
-        downMovingAverage = negativeDifference.ewm(com = periodsConsidered, adjust = False).mean()
-        rs = upMovingAverage / downMovingAverage
-        rsi = 100 - 100 / (1 + rs)
-        return rsi[-1:].values[0]
+        rsi = talib.RSI(recentPrices,periodsConsidered)[-1]
+        return rsi
 
     def calculateEMA(self, recentPrices, periodsConsidered):
-        return recentPrices.ewm(com = periodsConsidered, adjust = False).mean()[-1:].values[0]
+        return talib.EMA(recentPrices.values, periodsConsidered)[-1]
 
     def calculateMACD(self, recentPrices):
         ewm_12= self.calculateEMA(recentPrices,12)
         ewm_24= self.calculateEMA(recentPrices,24)
         return ewm_12 - ewm_24
 
-    def calculateATR(self,recentPrices,lowestPrices,highestPrices):
+    def calculateATR(self,closeProces,lowestPrices,highestPrices):
         periodsConsidered = 14
-        maxValues = []
-        for index,_ in enumerate(recentPrices):
-            if index == 0:
-                continue
-            close = recentPrices[index-1]
-            low = lowestPrices[index]
-            high = highestPrices[index]
-            maxValue = max(abs(high-low), abs(high-close),abs(close-low))
-            maxValues.append(maxValue)
-        
-        trueRange = pd.DataFrame(maxValues)
-        atr = trueRange.ewm(com = periodsConsidered, adjust = False).mean()[-1:].values[0][0]
-        
+        atr = talib.ATR(highestPrices, lowestPrices, closeProces, periodsConsidered)[-1]
         return atr
 
     def calculateRecentLowestPrice(self,lowestPrices):

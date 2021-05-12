@@ -3,7 +3,6 @@ from InputInformation import InputInformation
 from binance.client import Client
 from datetime import datetime, date, timezone
 import pandas as pd
-import dateparser
 
 class MarketData:
 
@@ -47,9 +46,7 @@ class MarketData:
         self.highestPrices = self.historicalData['high'].astype('float')
 
 
-    def getCandlesBetweenDates(self,coin,timeInterval):
-        dateTime1 = dateparser.parse(self.inputInformation.initialDate)
-        dateTime2 = dateparser.parse(self.inputInformation.finalDate)
+    def getCandlesBetweenDates(self,coin,timeInterval , dateTime1, dateTime2):
         timeStamp1 = int(datetime.timestamp(dateTime1) * 1000)
         timeStamp2 = int(datetime.timestamp(dateTime2) * 1000)
         print('Downloading info from API')
@@ -72,9 +69,4 @@ class MarketData:
         
             
         return backtestFormatData
-
-
-
-
-
 
