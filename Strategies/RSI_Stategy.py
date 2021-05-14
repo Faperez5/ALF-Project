@@ -4,7 +4,7 @@ class RSI_Stategy:
         self.hasAlreadyBought = False
         self.rsiUpperLimit = UpperRSI
         self.rsiLowerLimit = LowerRSI
-        self.codeName = "MS_"+str(LowerRSI)+"-"+str(UpperRSI)
+        self.codeName = "Momentum_RSI_"+str(LowerRSI)+"-"+str(UpperRSI)
 
     def shouldItBuy(self,indicators, price = None):
         if indicators.RSI < self.rsiLowerLimit and self.hasAlreadyBought == False:

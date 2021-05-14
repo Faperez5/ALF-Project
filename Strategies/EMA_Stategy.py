@@ -17,7 +17,6 @@ class EMA_Stategy:
         if EMA10IsOverEMA20 and self.EMA10WasUnderEMA20:
             self.buyPrice = price
             self.stopLoss = indicators.minimalLowestPrice - indicators.ATR
-            #self.targetPrice = 1.01 * price 
             self.targetPrice = 2.5 * price - 1.5 * self.stopLoss
             return True
 
@@ -45,4 +44,4 @@ class EMA_Stategy:
     def isPriceUnderStopLoss(self,price,indicators):
         stopLoss = indicators.minimalLowestPrice - indicators.ATR
         return price <= stopLoss
-        
+

@@ -7,7 +7,7 @@ class EMA_TakeProfit:
         self.stopLoss = None 
         self.targetPrice = None
         self.buyPrice = float('inf')
-        self.codeName = "EMA_Entrada_" + str(gamma)
+        self.codeName = "EMA_TakeProfit_" + str(gamma)
 
     def shouldItBuy(self,indicators, price):
         if self.hasAlreadyBought:
