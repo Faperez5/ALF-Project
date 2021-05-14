@@ -1,8 +1,7 @@
-from MomentumStategy import MomentumStategy
-from EMAStrategy import TendencyEMAStategy
-from InputInformation import InputInformation
-from MarketData import MarketData
-from MarketIndicators import MarketIndicators
+import InputInformation
+import MarketData
+import MarketIndicators
+
 import json
 import websocket
 import pandas as pd
@@ -12,7 +11,7 @@ class ConectionManager:
 
     def __init__(self):
         self.inputInformation = InputInformation()
-        self.strategy = TendencyEMAStategy()
+        self.strategy = self.inputInformation.strategy
         self.marketData = MarketData()
         self.indicators = MarketIndicators(self.marketData)
         self.collectedCandles = self.marketData.closingPrices

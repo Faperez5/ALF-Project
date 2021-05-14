@@ -1,8 +1,7 @@
-from MomentumStategy import MomentumStategy
-from EMAStrategy import TendencyEMAStategy
 from MarketData import MarketData
 from InputInformation import InputInformation
 from MarketIndicators import MarketIndicators
+
 from datetime import timedelta   
 import pandas as pd
 import dateparser
@@ -62,8 +61,6 @@ class Backtest:
         if unitTime == "d":
             convertionToMinutes = 60 * 24
         return convertionToMinutes
-        
-            
     
     def executeBacktestForDifferentStrategy(self):
         for strategy in self.inputInformation.listOfStrategies:
@@ -94,10 +91,10 @@ class Backtest:
         if self.strategy.isPriceUnderStopLoss(self.currentPrice, self.indicators):
             self.applyStopLoss()
             return
-        if self.strategy.shouldItBuy(self.indicators):
+        if self.strategy.shouldItBuy(self.indicators,self.currentPrice ):
             self.buy()
             return
-        if self.strategy.shouldItSell(self.indicators):
+        if self.strategy.shouldItSell(self.indicators, self.currentPrice):
             self.sell()
     
     def applyStopLoss(self):
@@ -155,7 +152,7 @@ class Backtest:
         if not percentage:
             return self.dolarsAvailable-self.dollarsExpended
         else:
-            return (self.dolarsAvailable-self.dollarsExpended)/self.dollarsExpended
+            return 100 *(self.dolarsAvailable-self.dollarsExpended)/self.dollarsExpended
 
     def calculateWinner(self,profit):
         if profit > 0:
@@ -175,7 +172,7 @@ class Backtest:
     
     def generateCSV(self):
         backtestResults = self.transactionPairDataFrame
-        backtestResults.to_csv("backtestResults.csv", sep=';',decimal=',', index = False)
+        backtestResults.to_csv("backtestResults2.csv", sep=';',decimal=',', index = False)
 
 backtest = Backtest()
 backtest.execute()
