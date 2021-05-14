@@ -172,7 +172,7 @@ class Backtest:
     
     def generateCSV(self):
         backtestResults = self.transactionPairDataFrame
-        backtestResults.to_csv("backtestResults2.csv", sep=';',decimal=',', index = False)
+        backtestResults.to_csv("backtestResults.csv", sep=';',decimal=',', index = False)
 
 backtest = Backtest()
 backtest.execute()

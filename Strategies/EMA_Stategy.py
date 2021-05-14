@@ -45,3 +45,4 @@ class EMA_Stategy:
     def isPriceUnderStopLoss(self,price,indicators):
         stopLoss = indicators.minimalLowestPrice - indicators.ATR
         return price <= stopLoss
+        
