@@ -1,5 +1,7 @@
-from MomentumStategy import MomentumStategy
-from EMAStrategy import TendencyEMAStategy
+from Strategies.EMA_TakeProfit import EMA_TakeProfit
+from Strategies.EMA_Stategy import EMA_Stategy
+from Strategies.RSI_EMA_Stategy import RSI_EMA_Stategy
+from Strategies.RSI_Stategy import RSI_Stategy
 
 class InputInformation:
 
@@ -7,16 +9,18 @@ class InputInformation:
         ## ConectionManager Inputs ##
         self.coinSymbol ="adausdt"
         self.timeInterval = '1m'
+        self.strategy = EMA_TakeProfit(0.5)
 
         ## Backtest Inputs ##
-        self.backtestTimeIntervalList = ["15m"]
-        self.initialDate = 'April 5, 2021 '
-        self.finalDate = 'April 30, 2021'
+        self.backtestTimeIntervalList = ["5m"]
+        self.initialDate = 'April 27, 2021 '
+        self.finalDate = 'May 12, 2021'
         self.dolarsAvailable = 100
         self.fee = 0.001
-        self.cryptoList = ['adausdt']
+        self.cryptoList = ['ethusdt']
         self.minDollarsToTradeInBinance = 10
-        self.listOfStrategies = [ TendencyEMAStategy(), MomentumStategy(30,70) ]
+        self.listOfStrategies = [ EMA_TakeProfit(0.5) , EMA_TakeProfit(1) , EMA_Stategy() ]
+
         
 
   
