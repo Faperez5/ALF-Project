@@ -17,13 +17,13 @@ class Backtest:
         self.withdraw = False
         self.timeInterval = ""
         self.coinSymbol = ""
-        self.dolarsAvailable = self.inputInformation.dolarsAvailable
         self.candlesUntilWeCanTrade = 20
         self.warmUpDataLength = 5
         self.exposition = 0
         self.stopLossActivation = False
         self.dollarsExpended = 0
         self.cryptoAvailable = 0
+        self.wallet = {'dolars': self.inputInformation.initialDolars, "crypto": 0}
         self.allHistoricalCandles = pd.DataFrame()
         self.transactionPairDataFrame = pd.DataFrame(columns=['BuyDate','BuyPrice','SellDate','SellPrice',
                                                             'DollarsObtained','CryptoSold','Exposition',
@@ -88,14 +88,23 @@ class Backtest:
     def executeStrategy(self):
         self.exposition += 1
         self.currentPrice = float(self.currentCandle['open'])
-        if self.strategy.isPriceUnderStopLoss(self.currentPrice, self.indicators):
+        response = self.strategy.execute(self.indicators, self.currentPrice, self.wallet)
+
+        if response["trade"] == False:
+            return
+
+        if response["operation"] == "StopLoss":
             self.applyStopLoss()
             return
-        if self.strategy.shouldItBuy(self.indicators,self.currentPrice ):
+        if response["operation"] == "Buy":
             self.buy()
             return
-        if self.strategy.shouldItSell(self.indicators, self.currentPrice):
+        if response["operation"] == "Sell":
             self.sell()
+    
+
+
+
     
     def applyStopLoss(self):
         if self.strategy.hasAlreadyBought == True:

@@ -15,7 +15,7 @@ class InputInformation:
         self.backtestTimeIntervalList = ["5m"]
         self.initialDate = 'April 27, 2021 '
         self.finalDate = 'May 12, 2021'
-        self.dolarsAvailable = 100
+        self.initialDolars = 100
         self.fee = 0.001
         self.cryptoList = ['ethusdt']
         self.minDollarsToTradeInBinance = 10
