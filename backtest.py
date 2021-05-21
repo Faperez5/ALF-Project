@@ -18,7 +18,7 @@ class Backtest:
         self.timeInterval = ""
         self.coinSymbol = ""
         self.dolarsAvailable = self.inputInformation.dolarsAvailable
-        self.candlesUntilWeCanTrade = 20
+        self.candlesUntilWeCanTrade = 200
         self.warmUpDataLength = 5
         self.exposition = 0
         self.stopLossActivation = False
