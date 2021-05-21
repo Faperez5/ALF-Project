@@ -23,7 +23,7 @@ class EMA_Stategy:
         return self.response
 
     def resetResponse(self):
-        self.response = {"trade": False , "operation": None, "buyDolars": 0 , "sellDolars": 0, "buyCrypto": 0, "sellCrypto": 0}
+        self.response = {"trade": False , "operation": None, "dolarsToBuy": 0 , "dolarsToSell": 0, "cryptoToBuy": 0, "cryptoToSell": 0}
 
     def getMarketTendency(self):
         return "Bull"
@@ -32,11 +32,11 @@ class EMA_Stategy:
         return
     
     def executeBull(self, wallet):
-        if self.isTradeOpen:
-            self.closeBullTrade(wallet)
+        if not self.isTradeOpen:
+            self.openBullTrade(wallet)
             return
-        self.openBullTrade(wallet)
-
+        self.closeBullTrade(wallet)
+        
     def openBullTrade(self, wallet):
         EMA10IsOverEMA20 = self.indicators.EMA10 > self.indicators.EMA20
         if EMA10IsOverEMA20 and self.EMA10WasUnderEMA20:
@@ -50,28 +50,34 @@ class EMA_Stategy:
     def provideTradeInformation(self, wallet, operation):
         self.response["trade"] = True
         if operation == "Buy":
+            self.isTradeOpen = True
             self.response["operation"] = operation
-            self.response["sellDolars"] = wallet["dolars"]
+            self.response["dolarsToSell"] = wallet["dolars"]
         elif operation == "Sell":
+            self.isTradeOpen = False
             self.response["operation"] = operation
-            self.response["sellCrypto"] = wallet["crypto"]
+            self.response["cryptoToSell"] = wallet["crypto"]
         
 
     def closeBullTrade(self, wallet):
-        if self.currentPrice < self.targetPrice:
-            return 
+        if self.currentPrice < self.targetPrice and self.currentPrice > self.stopLoss:
+            return      
+        priceIsTooLow = self.currentPrice <= self.stopLoss
+        if priceIsTooLow:
+            self.provideTradeInformation(wallet, "Sell")
+            self.resetTradeParams()
+            return
+
         EMA10IsUnderEMA20 = self.indicators.EMA10 < self.indicators.EMA20
-        if EMA10IsUnderEMA20 and not self.EMA10WasUnderEMA20:
-            self.buyPrice = float('inf')
-            self.stopLoss = None
-            self.targetPrice = None
+        if EMA10IsUnderEMA20 and not self.EMA10WasUnderEMA20: 
             self.provideTradeInformation(wallet,  operation = "Sell")
+            self.resetTradeParams()
             return 
         self.EMA10WasUnderEMA20 = EMA10IsUnderEMA20
 
-    def isPriceUnderStopLoss(self,price,indicators):
-        stopLoss = indicators.minimalLowestPrice - indicators.ATR
-        return price <= stopLoss
-    
-    
+    def resetTradeParams(self):
+        self.buyPrice = float('inf')
+        self.stopLoss = None
+        self.targetPrice = None
+
     
