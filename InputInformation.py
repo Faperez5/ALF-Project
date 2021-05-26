@@ -7,9 +7,11 @@ class InputInformation:
 
     def __init__(self):
         ## ConectionManager Inputs ##
-        self.coinSymbol ="adausdt"
+        self.coinSymbol ="ethusdt"
         self.timeInterval = '1m'
         self.strategy = EMA_TakeProfit(0.5)
+        self.isSimulation = False
+        self.coinstoTrade = 100
 
         ## Backtest Inputs ##
         self.backtestTimeIntervalList = ["5m"]
@@ -21,6 +23,6 @@ class InputInformation:
         self.minDollarsToTradeInBinance = 10
         self.listOfStrategies = [ EMA_TakeProfit(0.5) , EMA_TakeProfit(1) , EMA_Stategy() ]
 
-        
+
 
   
