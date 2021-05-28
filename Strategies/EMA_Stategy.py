@@ -61,14 +61,21 @@ class EMA_Stategy:
 
     def closeBullTrade(self, wallet):
         if self.currentPrice < self.targetPrice and self.currentPrice > self.stopLoss:
-            return      
-        priceIsTooLow = self.currentPrice <= self.stopLoss
+            return   
+
+        priceIsTooLow = self.currentPrice <= self.indicators.minimalLowestPrice - self.indicators.ATR
         if priceIsTooLow:
             self.provideTradeInformation(wallet, "Sell")
             self.resetTradeParams()
+            print("                STOP LOSS")
+            return
+        
+        EMA10IsUnderEMA20 = self.indicators.EMA10 < self.indicators.EMA20
+        priceIsHighEnough = self.currentPrice > self.targetPrice
+        if not priceIsHighEnough:
+            self.EMA10WasUnderEMA20 = EMA10IsUnderEMA20
             return
 
-        EMA10IsUnderEMA20 = self.indicators.EMA10 < self.indicators.EMA20
         if EMA10IsUnderEMA20 and not self.EMA10WasUnderEMA20: 
             self.provideTradeInformation(wallet,  operation = "Sell")
             self.resetTradeParams()

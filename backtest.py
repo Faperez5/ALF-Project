@@ -18,7 +18,7 @@ class Backtest:
         self.lastCandle = None
         self.timeInterval = ""
         self.coinSymbol = ""
-        self.candlesUntilWeCanTrade = 200
+        self.candlesUntilWeCanTrade = 20
         self.warmUpDataLength = 5
         self.exposition = 0
         self.wallet = {"dolars": self.inputInformation.initialDolars, "crypto": 0}
@@ -42,8 +42,8 @@ class Backtest:
             unitTime = self.timeInterval[-1]
             nominalTime = int(self.timeInterval[:-1])
             convertionToMinutes = self.getConvertionUnitInMinutes(unitTime)
-            warmUpTimw = timedelta(minutes = nominalTime * convertionToMinutes * self.candlesUntilWeCanTrade * self.warmUpDataLength)
-            dateTime1 = dateparser.parse(self.inputInformation.initialDate) - warmUpTimw
+            warmUpTime = timedelta(minutes = nominalTime * convertionToMinutes * self.candlesUntilWeCanTrade * self.warmUpDataLength)
+            dateTime1 = dateparser.parse(self.inputInformation.initialDate) - warmUpTime
             dateTime2 = dateparser.parse(self.inputInformation.finalDate)
             self.allHistoricalCandles = self.marketData.getCandlesBetweenDates(self.coinSymbol.upper(),self.timeInterval, dateTime1, dateTime2)
             self.executeBacktestForDifferentStrategy()
@@ -88,7 +88,8 @@ class Backtest:
 
         if self.strategyInstructions["trade"] == False:
             return
-
+        #print(self.strategyInstructions)
+        #print(self.indicators)
         if self.strategyInstructions["operation"] == "Buy":
             self.buy()
 
@@ -109,6 +110,7 @@ class Backtest:
 
         dateOfBuy = self.lastCandle["close_time"]
         dateFormatted = dateparser.parse(str(dateOfBuy))
+        #print(dateFormatted)
         self.tradeInformation["BuyDate"] = dateFormatted
         self.tradeInformation["BuyPrice"] = self.currentPrice
 
@@ -166,6 +168,7 @@ class Backtest:
         self.tradeInformation["TimeInterval"] = self.timeInterval
         self.tradeInformation["CryptoTraded"] = self.coinSymbol
         self.tradesRepository.append(self.tradeInformation)
+        #print(self.tradeInformation)
         print("   Trade Closed - NetProfits: \t{} USD \t {} Crypto  \t-  Exposition: {}".format(round(self.tradeInformation["DolarsObtained"],3),
                                                                                             round(self.tradeInformation["CryptoObtained"],3),
                                                                                             self.tradeInformation["Exposition"]))
@@ -190,6 +193,7 @@ class Backtest:
 
         dateOfSell = self.lastCandle["close_time"]
         dateFormatted = dateparser.parse(str(dateOfSell))
+        print(dateFormatted)
         self.tradeInformation["SellDate"] = dateFormatted
         self.tradeInformation["SellPrice"] = self.currentPrice
 

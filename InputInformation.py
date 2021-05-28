@@ -12,9 +12,9 @@ class InputInformation:
         self.strategy = EMA_TakeProfit(0.5)
 
         ## Backtest Inputs ##
-        self.backtestTimeIntervalList = ["5m"]
-        self.initialDate = 'April 27, 2021 '
-        self.finalDate = 'May 12, 2021'
+        self.backtestTimeIntervalList = ["15m"]
+        self.initialDate = 'april 01, 2021 '
+        self.finalDate = 'april 25, 2021'
         self.initialDolars = 100
         self.fee = 0.001
         self.cryptoList = ['ethusdt']
