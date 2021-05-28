@@ -14,17 +14,6 @@ class EMA_TakeProfit:
         self.codeName = "EMA_TakeProfit_{}".format(gamma)
         self.response = {}
     
-    #Sacar
-    def __str__(self):
-        output = "_______________\n"
-        output += self.codeName
-        output += "\nEs primer trade: " + str(self.isFirstTrade)
-        output += "\nHay trade abierto: " + str(self.isTradeOpen)
-        output += "\nÚltima tendencia al abrir: " + str(self.lastOpenTendency)
-        output += "\nStopLoss: " + str(self.stopLoss)
-        output += "\nTakeProfitProfit: " + str(self.takeProfitPrice)
-        return output
-    
     def execute(self, indicators, price, wallet):
         self.indicators = indicators
         self.currentPrice = price

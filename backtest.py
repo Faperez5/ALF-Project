@@ -31,7 +31,7 @@ class Backtest:
     def execute(self):
         print("Executing backtest ...")
         self.executeBacktestForDifferentCrypto()
-        self.generateCSV()
+        self.exportResults()
 
     def executeBacktestForDifferentCrypto(self):
         for crypto in self.inputInformation.cryptoList:
@@ -206,7 +206,7 @@ class Backtest:
         self.strategy.resetEnvirment()
         self.operationInformation = {}
     
-    def generateCSV(self):
+    def exportResults(self):
         backtestResults = pd.DataFrame(self.tradesRepository)
         backtestResults.to_excel(self.writer, sheet_name="Trades")
         self.writer.save()
