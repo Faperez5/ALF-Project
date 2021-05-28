@@ -23,7 +23,8 @@ class Backtest:
         self.exposition = 0
         self.wallet = {"dolars": self.inputInformation.initialDolars, "crypto": 0}
         self.allHistoricalCandles = pd.DataFrame()
-        self.tradeInformation = {}
+        self.operationInformation = {}
+        self.operationsRepository = []
         self.tradesRepository = []
     
     def execute(self):
@@ -62,6 +63,7 @@ class Backtest:
         for strategy in self.inputInformation.listOfStrategies:
             self.strategy = strategy
             self.executeHistoricalBacktest()
+            self.addTradesFromCurrentStrategy()
             self.resetEnvironment()
 
     def executeHistoricalBacktest(self):
@@ -86,11 +88,10 @@ class Backtest:
         self.currentPrice = float(self.currentCandle['open'])
         self.strategyInstructions = self.strategy.execute(self.indicators, self.currentPrice, self.wallet)
         #print(self.strategy)
-        print(self.strategy.getMarketTendency())
         if self.strategyInstructions["trade"] == False:
             return
         print(self.strategyInstructions)
-        #print(self.indicators)
+        self.operationInformation["Operation"] = self.strategyInstructions["operation"]
         if self.strategyInstructions["operation"] == "Buy":
             self.buy()
 
@@ -98,115 +99,101 @@ class Backtest:
             self.sell()
         
     def buy(self):
-        self.saveWalletBeforeExchange()
-
-        self.tradeInformation["DollarsBeforeBuy"]  = self.wallet["dolars"]
-        self.tradeInformation["CrytoBeforeBuy"]  = self.wallet["crypto"]
-
+        self.manageBeforeExchange()
         self.wallet["dolars"] -= self.strategyInstructions["dolarsToSell"]
         self.wallet["crypto"] += (self.strategyInstructions["dolarsToSell"] / self.currentPrice)*(1-self.inputInformation.fee) 
-
-        self.tradeInformation["CryptoAfterBuy"] = self.wallet["crypto"]
-        self.tradeInformation["DolarsAfterBuy"] = self.wallet["dolars"]
-
-        dateOfBuy = self.lastCandle["close_time"]
-        dateFormatted = dateparser.parse(str(dateOfBuy))
-        #print(dateFormatted)
-        self.tradeInformation["BuyDate"] = dateFormatted
-        self.tradeInformation["BuyPrice"] = self.currentPrice
-
         self.manageAfterExchange()
 
-    def saveWalletBeforeExchange(self):
-        if self.strategy.isTradeOpen:
-            self.tradeInformation["CryptoBeforeOpen"] = self.wallet["crypto"]
-            self.tradeInformation["DolarsBeforeOpen"] = self.wallet["dolars"]
-        else:
-            self.tradeInformation["CryptoBeforeClose"] = self.wallet["crypto"]
-            self.tradeInformation["DolarsBeforeClose"] = self.wallet["dolars"]
+    def manageBeforeExchange(self):
+        dateOfBuy = self.lastCandle["close_time"]
+        dateFormatted = dateparser.parse(str(dateOfBuy))
+        self.operationInformation["Date"] = dateFormatted
+        self.operationInformation["Price"] = self.currentPrice
+        self.operationInformation["DolarsBeforeOperation"]  = self.wallet["dolars"]
+        self.operationInformation["CryptoBeforeOperation"]  = self.wallet["crypto"]
             
     def manageAfterExchange(self):
-        if self.strategy.isTradeOpen:
-            self.openTrade()
-        else:
-            self.closeTrade()
-
-    def openTrade(self):
+        self.operationInformation["CryptoAfterOperation"] = self.wallet["crypto"]
+        self.operationInformation["DolarsAfterOperation"] = self.wallet["dolars"]
+        self.operationInformation["Trend"] = self.strategy.lastOpenTendency
+        self.operationInformation["SopLoss"] = self.strategy.stopLoss
+        self.operationInformation["TakeProfit"] = self.strategy.takeProfitPrice
+        self.operationInformation["Exposition"] = self.exposition
+        self.operationsRepository.append(self.operationInformation)
+        self.operationInformation = {}
         self.exposition = 0
-        self.tradeInformation["CryptoAfterOpen"] = self.wallet["crypto"]
-        self.tradeInformation["DolarsAfterOpen"] = self.wallet["dolars"]
-    
-    def closeTrade(self):
-        self.tradeInformation["CryptoAfterClose"] = self.wallet["crypto"]
-        self.tradeInformation["DolarsAfterClose"] = self.wallet["dolars"]
 
-        self.saveTradeMetrics()
-        self.saveTradeInformations()
-        self.checkIfBadTradingLimitMet()
-
-    def saveTradeMetrics(self):
-        self.tradeInformation["Exposition"] = self.exposition
-        self.tradeInformation["DolarsObtained"] = self.tradeInformation["DolarsAfterClose"] - self.tradeInformation["DolarsBeforeOpen"]
-        self.tradeInformation["CryptoObtained"] = self.tradeInformation["CryptoAfterClose"] - self.tradeInformation["CryptoBeforeOpen"]
-        self.updatePercentageProfits()
-        self.tradeInformation["Winner"] = self.calculateWinner(self.tradeInformation["DolarsObtained"] + self.tradeInformation["CryptoObtained"])
-
-    def updatePercentageProfits(self):
-        self.tradeInformation["CryptoObtained_%"] = 0
-        self.tradeInformation["DolarsObtained_%"] = 0
-        if self.tradeInformation["DolarsBeforeOpen"] != 0:
-            self.tradeInformation["DolarsObtained_%"] = self.tradeInformation["DolarsObtained"] / self.tradeInformation["DolarsBeforeOpen"]
-        if self.tradeInformation["CryptoBeforeOpen"] != 0:
-            self.tradeInformation["CryptoObtained_%"] = self.tradeInformation["CryptoObtained"] / self.tradeInformation["CryptoBeforeOpen"]
+    def addTradesFromCurrentStrategy(self):
+        operationsCount = len(self.operationsRepository)
+        trades = operationsCount // 2
+        for tradeIndex in range(trades):
+            trade = {}
+            openOperation = self.operationsRepository[2* tradeIndex]
+            closeOperation = self.operationsRepository[2* tradeIndex + 1]
+            if openOperation["Operation"] == "Buy":
+                buy = openOperation
+                sell = openOperation
+            else:
+                buy = closeOperation
+                sell = openOperation
+            trade["OpenDate"] = openOperation["Date"]
+            trade["CloseDate"] = openOperation["Date"]
+            trade["BuyPrice"] = buy["Price"]
+            trade["SellPrice"] = sell["Price"]
+            trade["OperationType"] = openOperation["Operation"] + closeOperation["Operation"]
+            trade["DolarsBeforeOperation"] = openOperation["DolarsBeforeOperation"]
+            trade["CryptoBeforeOperation"] = openOperation["CryptoBeforeOperation"]
+            trade["DolarsAfterOperation"] = closeOperation["DolarsAfterOperation"]
+            trade["CryptoAfterOperation"] = closeOperation["CryptoAfterOperation"]
+            trade["Exposition"] = openOperation["Exposition"] + closeOperation["Exposition"]
+            trade["NetProfitDolars"] = trade["DolarsAfterOperation"] - trade["DolarsBeforeOperation"]
+            trade["NetProfitCrypto"] = trade["CryptoAfterOperation"] - trade["CryptoBeforeOperation"]
+            if trade["DolarsBeforeOperation"] == 0:
+                trade["PercentageProfitDolars"] = 0
+            else:
+                trade["PercentageProfitDolars"] = trade["NetProfitDolars"] / trade["DolarsBeforeOperation"]
+            if trade["CryptoBeforeOperation"] == 0:
+                trade["PercentageProfitCrypto"] = 0
+            else:
+                trade["PercentageProfitCrypto"] = trade["NetProfitCrypto"] / trade["CryptoBeforeOperation"]
+            trade["Winner"] = self.calculateWinner(trade["NetProfitDolars"] + trade["NetProfitCrypto"])
+            trade["StrategyUsed"] = self.strategy.codeName
+            trade["TimeIntervalinMinutes"] = self.timeInterval
+            trade["CryptoUsed"] = self.coinSymbol
+            self.saveTradeInformations(trade)
+        self.operationsRepository = []
     
     def calculateWinner(self,profit):
         if profit > 0:
             return 1
         return 0
     
-    def saveTradeInformations(self):
-        self.tradeInformation["Strategy"] = self.strategy.codeName
-        self.tradeInformation["TimeInterval"] = self.timeInterval
-        self.tradeInformation["CryptoTraded"] = self.coinSymbol
-        self.tradesRepository.append(self.tradeInformation)
-        #print(self.tradeInformation)
-        print("   Trade Closed - NetProfits: \t{} USD \t {} Crypto  \t-  Exposition: {}".format(round(self.tradeInformation["DolarsObtained"],3),
-                                                                                            round(self.tradeInformation["CryptoObtained"],3),
-                                                                                            self.tradeInformation["Exposition"]))
-        self.tradeInformation = {}
+    def saveTradeInformations(self, trade):
+        self.tradesRepository.append(trade)
+        print("   Trade Closed - NetProfits: \t{} USD \t {} Crypto  \t-  Exposition: {}".format(round(trade["NetProfitDolars"],3),
+                                                                                            round(trade["NetProfitCrypto"],3),
+                                                                                            trade["Exposition"]))
+    
+    def sell(self):
+        self.manageBeforeExchange()
+        self.wallet["crypto"] -= self.strategyInstructions["cryptoToSell"]
+        self.wallet["dolars"] += self.strategyInstructions["cryptoToSell"] * self.currentPrice * (1-self.inputInformation.fee)
+        self.manageAfterExchange()
+        self.checkIfBadTradingLimitMet()
 
     def checkIfBadTradingLimitMet(self):
         if self.wallet["dolars"] < self.inputInformation.minDollarsToTradeInBinance:
             print('Horrible results. Aborting trades.')
             self.withdraw = True
 
-    def sell(self):
-        self.saveWalletBeforeExchange()
-        
-        self.tradeInformation["DollarsBeforeSell"]  = self.wallet["dolars"]
-        self.tradeInformation["CrytoBeforeSell"]  = self.wallet["crypto"]
-
-        self.wallet["crypto"] -= self.strategyInstructions["cryptoToSell"]
-        self.wallet["dolars"] += self.strategyInstructions["cryptoToSell"] * self.currentPrice * (1-self.inputInformation.fee)
-
-        self.tradeInformation["CryptoAfterSell"] = self.wallet["crypto"]
-        self.tradeInformation["DolarsAfterSell"] = self.wallet["dolars"]
-
-        dateOfSell = self.lastCandle["close_time"]
-        dateFormatted = dateparser.parse(str(dateOfSell))
-        print(dateFormatted)
-        self.tradeInformation["SellDate"] = dateFormatted
-        self.tradeInformation["SellPrice"] = self.currentPrice
-
-        self.manageAfterExchange()
-
     def resetEnvironment(self): 
         self.exposition = 0
         self.wallet = {"dolars": self.inputInformation.initialDolars, "crypto": 0}
         self.strategy.resetEnvirment()
-        self.tradeInformation = {}
+        self.operationInformation = {}
     
     def generateCSV(self):
+        ## Generar el excel con distintas hojas. Guardar las compras y ventas con stopLoss y takeProfit por separado
         backtestResults = pd.DataFrame(self.tradesRepository)   
         backtestResults.to_csv("backtestResults.csv", sep=';',decimal=',', index = False)
 

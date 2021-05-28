@@ -14,6 +14,7 @@ class EMA_TakeProfit:
         self.codeName = "EMA_TakeProfit_{}".format(gamma)
         self.response = {}
     
+    #Sacar
     def __str__(self):
         output = "_______________\n"
         output += self.codeName
@@ -44,7 +45,7 @@ class EMA_TakeProfit:
         return self.response
 
     def resetResponse(self):
-        self.response = {"trade": False , "operation": None, "dolarsToBuy": 0 , "dolarsToSell": 0, "cryptoToBuy": 0, "cryptoToSell": 0}
+        self.response = {"trade": False , "operation": None, "dolarsToSell": 0, "cryptoToSell": 0}
 
     def manageFirstTrade(self, wallet):
         currentCurrency = self.getCurrencyFromWallet(wallet)
@@ -72,7 +73,6 @@ class EMA_TakeProfit:
         if self.lastOpenTendency == "Bull":
             self.provideTradeInformation(wallet,  operation = "Sell")
         elif self.lastOpenTendency == "Bear":
-            print("manageOpenTrade")
             self.provideTradeInformation(wallet,  operation = "Buy")
 
         self.updateLastEMAs()
@@ -124,7 +124,6 @@ class EMA_TakeProfit:
         shouldCloseTrade = EMA10IsOverEMA20 and EMA10WasUnderEMA20
         if not shouldCloseTrade:
             return
-        print("closeBearTrade")
         self.provideTradeInformation(wallet,  operation = "Buy")
         self.updateLastEMAs()
         self.lastOpenTendency = "Bear"
@@ -158,7 +157,6 @@ class EMA_TakeProfit:
         
         if not shouldOpen:
             return
-        print("openBullTrade")
         buyPrice = self.currentPrice
         self.stopLoss = self.indicators.minimalLowestPrice - self.indicators.ATR
         self.takeProfitPrice = (1 + self.gamma) * buyPrice - self.gamma * self.stopLoss
