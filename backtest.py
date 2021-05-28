@@ -85,10 +85,11 @@ class Backtest:
         self.exposition += 1
         self.currentPrice = float(self.currentCandle['open'])
         self.strategyInstructions = self.strategy.execute(self.indicators, self.currentPrice, self.wallet)
-
+        #print(self.strategy)
+        print(self.strategy.getMarketTendency())
         if self.strategyInstructions["trade"] == False:
             return
-        #print(self.strategyInstructions)
+        print(self.strategyInstructions)
         #print(self.indicators)
         if self.strategyInstructions["operation"] == "Buy":
             self.buy()
@@ -202,7 +203,7 @@ class Backtest:
     def resetEnvironment(self): 
         self.exposition = 0
         self.wallet = {"dolars": self.inputInformation.initialDolars, "crypto": 0}
-        self.strategy.isTradeOpen = False
+        self.strategy.resetEnvirment()
         self.tradeInformation = {}
     
     def generateCSV(self):

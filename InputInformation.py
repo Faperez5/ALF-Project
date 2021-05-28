@@ -1,7 +1,6 @@
 from Strategies.EMA_TakeProfit import EMA_TakeProfit
 from Strategies.EMA_Stategy import EMA_Stategy
-from Strategies.RSI_EMA_Stategy import RSI_EMA_Stategy
-from Strategies.RSI_Stategy import RSI_Stategy
+
 
 class InputInformation:
 
@@ -19,7 +18,7 @@ class InputInformation:
         self.fee = 0.001
         self.cryptoList = ['ethusdt']
         self.minDollarsToTradeInBinance = 10
-        self.listOfStrategies = [  EMA_Stategy() ]
+        self.listOfStrategies = [  EMA_TakeProfit(1) ]
 
         
 
