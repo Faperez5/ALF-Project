@@ -18,7 +18,7 @@ class InputInformation:
         self.fee = 0.001
         self.cryptoList = ['ethusdt']
         self.minDollarsToTradeInBinance = 10
-        self.listOfStrategies = [  EMA_TakeProfit(1) ]
+        self.listOfStrategies = [  EMA_TakeProfit(1) , EMA_TakeProfit(0.5)]
 
         
 

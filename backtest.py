@@ -26,6 +26,7 @@ class Backtest:
         self.operationInformation = {}
         self.operationsRepository = []
         self.tradesRepository = []
+        self.writer = pd.ExcelWriter('backtestResults.xlsx', engine='xlsxwriter')
     
     def execute(self):
         print("Executing backtest ...")
@@ -90,7 +91,9 @@ class Backtest:
         #print(self.strategy)
         if self.strategyInstructions["trade"] == False:
             return
-        print(self.strategyInstructions)
+        print("\tOperation: {}\t Dolars to sell: {}\tCrypto to sell: {}".format(self.strategyInstructions["operation"],
+                                                                                round(self.strategyInstructions["dolarsToSell"],1),
+                                                                                round(self.strategyInstructions["cryptoToSell"],3)))
         self.operationInformation["Operation"] = self.strategyInstructions["operation"]
         if self.strategyInstructions["operation"] == "Buy":
             self.buy()
@@ -119,6 +122,14 @@ class Backtest:
         self.operationInformation["SopLoss"] = self.strategy.stopLoss
         self.operationInformation["TakeProfit"] = self.strategy.takeProfitPrice
         self.operationInformation["Exposition"] = self.exposition
+        self.operationInformation["RSI"] = self.indicators.RSI
+        self.operationInformation["EMA10"] = self.indicators.EMA10
+        self.operationInformation["EMA20"] = self.indicators.EMA20
+        self.operationInformation["EMA200"] = self.indicators.EMA200
+        self.operationInformation["MACD"] = self.indicators.MACD
+        self.operationInformation["minimalLowestPrice"] = self.indicators.minimalLowestPrice
+        self.operationInformation["maximalHighestPrice"] = self.indicators.maximalHighestPrice
+        self.operationInformation["ATR"] = self.indicators.ATR
         self.operationsRepository.append(self.operationInformation)
         self.operationInformation = {}
         self.exposition = 0
@@ -161,6 +172,8 @@ class Backtest:
             trade["TimeIntervalinMinutes"] = self.timeInterval
             trade["CryptoUsed"] = self.coinSymbol
             self.saveTradeInformations(trade)
+        operations = pd.DataFrame(self.operationsRepository)  
+        operations.to_excel(self.writer, sheet_name="{}_{}_{}".format(self.strategy.codeName,self.coinSymbol,self.timeInterval))
         self.operationsRepository = []
     
     def calculateWinner(self,profit):
@@ -170,6 +183,7 @@ class Backtest:
     
     def saveTradeInformations(self, trade):
         self.tradesRepository.append(trade)
+        return
         print("   Trade Closed - NetProfits: \t{} USD \t {} Crypto  \t-  Exposition: {}".format(round(trade["NetProfitDolars"],3),
                                                                                             round(trade["NetProfitCrypto"],3),
                                                                                             trade["Exposition"]))
@@ -193,9 +207,9 @@ class Backtest:
         self.operationInformation = {}
     
     def generateCSV(self):
-        ## Generar el excel con distintas hojas. Guardar las compras y ventas con stopLoss y takeProfit por separado
-        backtestResults = pd.DataFrame(self.tradesRepository)   
-        backtestResults.to_csv("backtestResults.csv", sep=';',decimal=',', index = False)
+        backtestResults = pd.DataFrame(self.tradesRepository)
+        backtestResults.to_excel(self.writer, sheet_name="Trades")
+        self.writer.save()
 
 backtest = Backtest()
 backtest.execute()
