@@ -8,6 +8,7 @@ class MarketIndicators:
         self.RSI = self.calculateRSI(self.marketInformation.closingPrices)
         self.EMA10 = self.calculateEMA(self.marketInformation.closingPrices, 10)
         self.EMA20 = self.calculateEMA(self.marketInformation.closingPrices, 20)
+        self.EMA200 = self.calculateEMA(self.marketInformation.closingPrices,200)
         self.MACD = self.calculateMACD(self.marketInformation.closingPrices)
         self.minimalLowestPrice = self.calculateRecentLowestPrice(self.marketInformation.lowestPrices)
         self.maximalHighestPrice =self.calculateRecentHighestPrice(self.marketInformation.highestPrices)
@@ -22,6 +23,7 @@ class MarketIndicators:
         output = "\n\tIndicators: "
         output += "\n\tEMA10 = {}".format(self.EMA10)
         output += "\n\tEMA20 = {}".format(self.EMA20)
+        output += "\n\tEMA200 = {}".format(self.EMA200)
         output += "\n\tMinimal Previous Price = {}".format(self.minimalLowestPrice)
         output += "\n\tRSI = {}".format(self.RSI)
         output += "\n\tATR = {}".format(self.ATR)
@@ -32,6 +34,7 @@ class MarketIndicators:
         self.RSI = self.calculateRSI(recentPrices)
         self.EMA10 = self.calculateEMA(recentPrices, 10)
         self.EMA20 = self.calculateEMA(recentPrices, 20)
+        self.EMA200 = self.calculateEMA(recentPrices,200)
         self.MACD = self.calculateMACD(recentPrices)
         self.ATR = self.calculateATR(recentPrices, lowestPrices, highestPrices)
         self.minimalLowestPrice = self.calculateRecentLowestPrice(lowestPrices)

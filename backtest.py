@@ -18,7 +18,7 @@ class Backtest:
         self.lastCandle = None
         self.timeInterval = ""
         self.coinSymbol = ""
-        self.candlesUntilWeCanTrade = 20
+        self.candlesUntilWeCanTrade = 200
         self.warmUpDataLength = 5
         self.exposition = 0
         self.wallet = {"dolars": self.inputInformation.initialDolars, "crypto": 0}
