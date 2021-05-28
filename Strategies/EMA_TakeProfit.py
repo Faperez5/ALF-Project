@@ -96,8 +96,9 @@ class EMA_TakeProfit:
             self.response["cryptoToSell"] = wallet["crypto"]
 
     def getMarketTendency(self):
-        # TO DO -> get EMA VALUES
-        return "Bull"
+        if self.currentPrice >= self.indicators.EMA200:
+            return "Bull"
+        return "Bear"
 
     def executeBear(self, wallet):
         if self.lastOpenTendency == "Bull":
