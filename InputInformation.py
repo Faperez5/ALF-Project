@@ -1,6 +1,4 @@
 from Strategies.EMA_TakeProfit import EMA_TakeProfit
-from Strategies.EMA_Stategy import EMA_Stategy
-
 
 class InputInformation:
 
