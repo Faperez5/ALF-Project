@@ -21,7 +21,7 @@ class EMA_TakeProfit:
         if self.isFirstTrade:
             self.manageFirstTrade(wallet)
                 
-        if self.isTradeOpen:
+        elif self.isTradeOpen:
             self.manageOpenTrade(wallet)
 
         else:
@@ -139,11 +139,9 @@ class EMA_TakeProfit:
             self.closeBullTrade(wallet)
         
     def openBullTrade(self, wallet):
-        
         EMA10IsOverEMA20 = self.indicators.EMA10 > self.indicators.EMA20
         EMA10WasUnderEMA20 = self.lastEMA20 > self.lastEMA10
         shouldOpen = EMA10IsOverEMA20 and EMA10WasUnderEMA20
-        
         if not shouldOpen:
             return
         buyPrice = self.currentPrice
@@ -169,7 +167,7 @@ class EMA_TakeProfit:
         self.stopLoss = None
         self.takeProfitPrice = None
     
-    def resetEnvirment(self):
+    def resetEnvironment(self):
         self.isFirstTrade = True
         self.isTradeOpen = False
         self.lastEMA10 = None

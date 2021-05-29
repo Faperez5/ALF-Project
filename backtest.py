@@ -203,7 +203,7 @@ class Backtest:
     def resetEnvironment(self): 
         self.exposition = 0
         self.wallet = {"dolars": self.inputInformation.initialDolars, "crypto": 0}
-        self.strategy.resetEnvirment()
+        self.strategy.resetEnvironment()
         self.operationInformation = {}
     
     def exportResults(self):
