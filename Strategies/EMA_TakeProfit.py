@@ -2,41 +2,178 @@ class EMA_TakeProfit:
 
     def __init__(self, gamma):
         self.gamma = gamma
-        self.hasAlreadyBought = False
-        self.EMA10WasUnderEMA20 = False
+        self.isFirstTrade = True
+        self.isTradeOpen = False
+        self.lastEMA10 = None
+        self.lastEMA20 = None
+        self.lastOpenTendency = None
         self.stopLoss = None 
-        self.targetPrice = None
-        self.buyPrice = float('inf')
-        self.codeName = "EMA_TakeProfit_" + str(gamma)
+        self.takeProfitPrice = None
+        self.currentPrice = None
+        self.indicators = None
+        self.codeName = "EMA_TakeProfit_{}".format(gamma)
+        self.response = {}
+    
+    def execute(self, indicators, price, wallet):
+        self.indicators = indicators
+        self.currentPrice = price
+        self.resetResponse()
+        if self.isFirstTrade:
+            self.manageFirstTrade(wallet)
+                
+        elif self.isTradeOpen:
+            self.manageOpenTrade(wallet)
 
-    def shouldItBuy(self,indicators, price):
-        if self.hasAlreadyBought:
-            return False
+        else:
+            currentTendency = self.getMarketTendency()
+            if currentTendency == "Bear":
+                self.executeBear(wallet)
+            elif currentTendency == "Bull":
+                self.executeBull(wallet)
+        self.updateLastEMAs()
+        return self.response
 
-        EMA10IsOverEMA20 = indicators.EMA10 > indicators.EMA20
+    def resetResponse(self):
+        self.response = {"trade": False , "operation": None, "dolarsToSell": 0, "cryptoToSell": 0}
 
-        if EMA10IsOverEMA20 and self.EMA10WasUnderEMA20:
-            self.buyPrice = price
-            self.stopLoss = indicators.minimalLowestPrice - indicators.ATR
-            self.targetPrice = (1 + self.gamma) *price - self.gamma * self.stopLoss
-            return True
+    def manageFirstTrade(self, wallet):
+        currentCurrency = self.getCurrencyFromWallet(wallet)
+        if currentCurrency == "dolars":
+            self.lastOpenTendency = "Bull"
+        else:
+            self.lastOpenTendency = "Bear"
+        self.isTradeOpen = False
+        self.updateLastEMAs()
+        self.isFirstTrade = False
+    
+    def getCurrencyFromWallet(self,wallet):
+        if wallet["dolars"] == 0 :
+            return "crypto"
+        return "dolars"
 
-        self.EMA10WasUnderEMA20 = not EMA10IsOverEMA20
+    def updateLastEMAs(self):
+        self.lastEMA10 = self.indicators.EMA10
+        self.lastEMA20 = self.indicators.EMA20
+
+    def manageOpenTrade(self, wallet):
+        shouldCloseTrade = self.priceBeatsStopLoss() or self.priceBeatsTakeProfitPrice()
+        if not shouldCloseTrade:
+            return
+        if self.lastOpenTendency == "Bull":
+            self.provideTradeInformation(wallet,  operation = "Sell")
+        elif self.lastOpenTendency == "Bear":
+            self.provideTradeInformation(wallet,  operation = "Buy")
+
+        self.updateLastEMAs()
+        self.isTradeOpen = False
+        self.resetTradeParams()
+    
+    def priceBeatsStopLoss(self):
+        if self.stopLoss < self.takeProfitPrice:
+            if self.currentPrice <= self.stopLoss:
+                return True
+        else:
+            if self.currentPrice >= self.stopLoss:
+                return True
         return False
-
-    def shouldItSell(self,indicators,price):
-
-        if not self.hasAlreadyBought:
-            return False
-
-        if price >= self.targetPrice:
-            self.buyPrice = float('inf')
-            self.stopLoss = None
-            self.targetPrice = None
-            return True
-
+    
+    def priceBeatsTakeProfitPrice(self):
+        if self.stopLoss < self.takeProfitPrice:
+            if self.currentPrice >= self.takeProfitPrice:
+                return True
+        else:
+            if self.currentPrice <= self.takeProfitPrice:
+                return True
         return False
+    
+    def provideTradeInformation(self, wallet, operation):
+        self.response["trade"] = True
+        
+        if operation == "Buy":
+            self.response["operation"] = operation
+            self.response["dolarsToSell"] = wallet["dolars"]
+        elif operation == "Sell":
+            self.response["operation"] = operation
+            self.response["cryptoToSell"] = wallet["crypto"]
 
-    def isPriceUnderStopLoss(self,price,indicators):
-        stopLoss = indicators.minimalLowestPrice - indicators.ATR
-        return price <= stopLoss
+    def getMarketTendency(self):
+        if self.currentPrice >= self.indicators.EMA200:
+            return "Bull"
+        return "Bear"
+
+    def executeBear(self, wallet):
+        if self.lastOpenTendency == "Bull":
+            self.closeBearTrade(wallet)
+        elif self.lastOpenTendency == "Bear":
+            self.openBearTrade(wallet)
+    
+    def closeBearTrade(self, wallet):
+        EMA10IsOverEMA20 = self.indicators.EMA10 > self.indicators.EMA20
+        EMA10WasUnderEMA20 = self.lastEMA20 > self.lastEMA10
+        shouldCloseTrade = EMA10IsOverEMA20 and EMA10WasUnderEMA20
+        if not shouldCloseTrade:
+            return
+        self.provideTradeInformation(wallet,  operation = "Buy")
+        self.updateLastEMAs()
+        self.lastOpenTendency = "Bear"
+        self.resetTradeParams()
+    
+    def openBearTrade(self, wallet):
+        EMA10IsUnderEMA20 = self.indicators.EMA10 < self.indicators.EMA20
+        EMA10WasOverEMA20 = self.lastEMA20 < self.lastEMA10
+        shouldOpen = EMA10IsUnderEMA20 and EMA10WasOverEMA20
+        if not shouldOpen:
+            return
+        sellPrice = self.currentPrice
+        self.stopLoss = self.indicators.maximalHighestPrice + self.indicators.ATR
+        self.takeProfitPrice = (1 + self.gamma) * sellPrice - self.gamma * self.stopLoss
+        self.provideTradeInformation(wallet,  operation = "Sell")
+        self.lastOpenTendency = "Bear"
+        self.isTradeOpen = True
+        self.updateLastEMAs()
+                
+    def executeBull(self, wallet):
+        if self.lastOpenTendency == "Bull":
+            self.openBullTrade(wallet)
+        elif self.lastOpenTendency == "Bear":
+            self.closeBullTrade(wallet)
+        
+    def openBullTrade(self, wallet):
+        EMA10IsOverEMA20 = self.indicators.EMA10 > self.indicators.EMA20
+        EMA10WasUnderEMA20 = self.lastEMA20 > self.lastEMA10
+        shouldOpen = EMA10IsOverEMA20 and EMA10WasUnderEMA20
+        if not shouldOpen:
+            return
+        buyPrice = self.currentPrice
+        self.stopLoss = self.indicators.minimalLowestPrice - self.indicators.ATR
+        self.takeProfitPrice = (1 + self.gamma) * buyPrice - self.gamma * self.stopLoss
+        self.provideTradeInformation(wallet,  operation = "Buy")
+        self.lastOpenTendency = "Bull"
+        self.isTradeOpen = True
+        self.updateLastEMAs()
+
+    def closeBullTrade(self, wallet):
+        EMA10IsUnderEMA20 = self.indicators.EMA10 < self.indicators.EMA20
+        EMA10WasOverEMA20 = self.lastEMA20 < self.lastEMA10
+        shouldCloseTrade = EMA10IsUnderEMA20 and EMA10WasOverEMA20
+        if not shouldCloseTrade:
+            return
+        self.provideTradeInformation(wallet,  operation = "Sell")
+        self.updateLastEMAs()
+        self.lastOpenTendency = "Bull"
+        self.resetTradeParams()
+ 
+    def resetTradeParams(self):
+        self.stopLoss = None
+        self.takeProfitPrice = None
+    
+    def resetEnvironment(self):
+        self.isFirstTrade = True
+        self.isTradeOpen = False
+        self.lastEMA10 = None
+        self.lastEMA20 = None
+        self.lastOpenTendency = None
+        self.stopLoss = None 
+        self.takeProfitPrice = None
+        self.currentPrice = None
+    
