@@ -11,6 +11,7 @@ class MarketIndicators:
         self.EMA200 = self.calculateEMA(self.marketInformation.closingPrices,200)
         self.MACD = self.calculateMACD(self.marketInformation.closingPrices)
         self.minimalLowestPrice = self.calculateRecentLowestPrice(self.marketInformation.lowestPrices)
+        self.maximalHighestPrice =self.calculateRecentHighestPrice(self.marketInformation.highestPrices)
         self.MA10 = None
         self.MA3 = None
         self.stochasticRSI = None
@@ -37,6 +38,7 @@ class MarketIndicators:
         self.MACD = self.calculateMACD(recentPrices)
         self.ATR = self.calculateATR(recentPrices, lowestPrices, highestPrices)
         self.minimalLowestPrice = self.calculateRecentLowestPrice(lowestPrices)
+        self.maximalHighestPrice = self.calculateRecentHighestPrice(highestPrices)
 
 
     def calculateRSI(self,recentPrices):
@@ -58,6 +60,11 @@ class MarketIndicators:
         return atr
 
     def calculateRecentLowestPrice(self,lowestPrices):
-        periodsConsidered = 25
+        periodsConsidered = 14
         lowestPrices = lowestPrices[-periodsConsidered:]
         return min(lowestPrices)
+    
+    def calculateRecentHighestPrice(self,highestPrices):
+        periodsConsidered = 14
+        highestPrices = highestPrices[-periodsConsidered:]
+        return max(highestPrices)
