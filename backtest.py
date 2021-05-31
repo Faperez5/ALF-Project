@@ -65,11 +65,8 @@ class Backtest:
     def executeBacktestForDifferentStrategy(self):
         for strategy in self.inputInformation.listOfStrategies:
             self.strategy = strategy
-
             self.intializeStrategySummary()
-
             self.executeHistoricalBacktest()
-            
             self.addTradesFromCurrentStrategy()
             self.resetEnvironment()
 
