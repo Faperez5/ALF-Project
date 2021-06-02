@@ -7,7 +7,7 @@ class InputInformation:
         self.coinSymbol ="ethusdt"
         self.timeInterval = '1m'
         self.strategy = EMA_TakeProfit(0.5)
-        self.isSimulation = False
+        self.isSimulation = True
         self.coinstoTrade = 100
 
         ## Backtest Inputs ##
