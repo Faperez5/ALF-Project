@@ -157,12 +157,12 @@ class Backtest:
             closeOperation = self.operationsRepository[2* tradeIndex + 1]
             if openOperation["Operation"] == "Buy":
                 buy = openOperation
-                sell = openOperation
+                sell = closeOperation
             else:
                 buy = closeOperation
                 sell = openOperation
             trade["OpenDate"] = openOperation["Date"]
-            trade["CloseDate"] = openOperation["Date"]
+            trade["CloseDate"] = closeOperation["Date"]
             trade["BuyPrice"] = buy["Price"]
             trade["SellPrice"] = sell["Price"]
             trade["OperationType"] = openOperation["Operation"] + closeOperation["Operation"]
