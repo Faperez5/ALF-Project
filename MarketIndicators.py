@@ -40,7 +40,7 @@ class MarketIndicators:
         self.EMA200 = self.calculateEMA(recentPrices,200)
         self.MACD, self.signal = self.calculateMACD_Signal(recentPrices)
         self.stochastic = self.calculateStochastic(recentPrices, lowestPrices, highestPrices)
-        self.stochastic_7 = self.calculate_k_Stochastics(7,recentPrices, lowestPrices, highestPrices)
+        self.stochastic_7 = self.calculate_k_Stochastics(7 ,recentPrices, lowestPrices, highestPrices)
         self.ATR = self.calculateATR(recentPrices, lowestPrices, highestPrices)
         self.minimalLowestPrice = self.calculateRecentLowestPrice(lowestPrices)
         self.maximalHighestPrice = self.calculateRecentHighestPrice(highestPrices)
@@ -68,7 +68,7 @@ class MarketIndicators:
                                 fastk_period=14, slowk_period=1, slowd_period=3)
         return stochD[-1]
 
-    def calculate_k_Stochastics(k, self,closeProces,lowestPrices,highestPrices):
+    def calculate_k_Stochastics(self, k , closeProces,lowestPrices,highestPrices):
         stochK, stochD = talib.STOCH(highestPrices, lowestPrices, closeProces,
                                 fastk_period=14, slowk_period=1, slowd_period=3)
         return stochD[-k:]

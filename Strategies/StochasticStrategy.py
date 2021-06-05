@@ -16,7 +16,7 @@ class StochasticStrategy:
         self.takeProfitPrice = None
         self.currentPrice = None
         self.indicators = None
-        self.codeName = "Stochastic_{}_{}_{}_{}".format(gammaBull,gammaBear,kBull,kBear)
+        self.codeName = "Stoch_{}_{}_{}_{}".format(gammaBull,gammaBear,kBull,kBear)
         self.response = {}
     
     def execute(self, indicators, price, wallet):
@@ -63,7 +63,7 @@ class StochasticStrategy:
         self.lastSignal = self.indicators.signal
 
     def manageOpenTrade(self, wallet):
-        shouldCloseTrade = self.isExitCriteriaMet()
+        shouldCloseTrade = self.isExitCriteriaMet(self.lastOpenTrend)
         if not shouldCloseTrade:
             return
         if self.lastOpenTrend == "Bull":
@@ -75,15 +75,15 @@ class StochasticStrategy:
         self.isTradeOpen = False
         self.resetTradeParams()
     
-    def isExitCriteriaMet(self):
+    def isExitCriteriaMet(self, trend):
         stopLossActivated = self.priceBeatsStopLoss()
         takeProfitActivated = self.priceBeatsTakeProfitPrice()
 
-        if self.lastOpenTrend == "Bull":
+        if trend == "Bull":
             EMA10IsUnderEMA20 = self.indicators.EMA10 < self.indicators.EMA20
             EMA10WasOverEMA20 = self.lastEMA20 < self.lastEMA10
             goodExitFound = takeProfitActivated and EMA10IsUnderEMA20 and EMA10WasOverEMA20
-        elif self.lastOpenTrend == "Bear":
+        elif trend == "Bear":
             EMA10IsOverEMA20 = self.indicators.EMA10 > self.indicators.EMA20
             EMA10WasUnderEMA20 = self.lastEMA20 < self.lastEMA10
             goodExitFound = takeProfitActivated and EMA10IsOverEMA20 and EMA10WasUnderEMA20
@@ -153,7 +153,7 @@ class StochasticStrategy:
                 if lastValue > bearLimit and currentValue <= bearLimit:
                     stochasticAproved = True
             macdWasOverSignal = self.lastMACD > self.lastSignal
-            macdIsUnderSignal = self.indicators.macd < self.indicators.signal
+            macdIsUnderSignal = self.indicators.MACD < self.indicators.signal
             macdAproved = macdWasOverSignal and macdIsUnderSignal
         
         elif trend == "Bear":
@@ -164,7 +164,7 @@ class StochasticStrategy:
                 if lastValue < bullLimit and currentValue >= bullLimit:
                     stochasticAproved = True
             macdWasUnderSignal = self.lastMACD < self.lastSignal
-            macdIsOverSignal = self.indicators.macd > self.indicators.signal
+            macdIsOverSignal = self.indicators.MACD > self.indicators.signal
             macdAproved = macdWasUnderSignal and macdIsOverSignal
         
         if stochasticAproved and macdAproved:
