@@ -211,7 +211,7 @@ class Backtest:
         self.strategySummary["WinRate"] = None
         self.strategySummary["ExpositionMean"] = None
         self.strategySummary["HoldBenchmark"] = (self.strategySummary["FinalPrice"] - self.strategySummary["InitialPrice"]) / self.strategySummary["InitialPrice"]
-        self.strategySummary["Profit_%_Dolars"] = (self.strategySummary["FinalDolars"] + self.strategySummary["FinalCrypto"] * self.strategySummary["FinalPrice"] - self.strategySummary["InitialDolars"] - self.strategySummary["InitialCrypto"] / self.strategySummary["InitialPrice"]) / self.strategySummary["InitialDolars"]
+        self.strategySummary["Profit_%_Dolars"] = (self.strategySummary["FinalDolars"] + self.strategySummary["FinalCrypto"] * self.strategySummary["FinalPrice"] - self.strategySummary["InitialDolars"] - self.strategySummary["InitialCrypto"]* self.strategySummary["InitialPrice"]) / self.strategySummary["InitialDolars"]
         self.strategySummary["Profit_%_Crypto"] = (self.strategySummary["FinalCrypto"] + self.strategySummary["FinalDolars"] / self.strategySummary["FinalPrice"] - self.strategySummary["InitialCrypto"] - self.strategySummary["InitialDolars"] / self.strategySummary["InitialPrice"]) / (self.strategySummary["InitialDolars"] / self.strategySummary["InitialPrice"])
         expositionSum = 0
         winners = 0
