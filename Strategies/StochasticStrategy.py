@@ -145,7 +145,7 @@ class StochasticStrategy:
         bearLimit = 80
         stochasticAproved = False
         macdAproved = False
-        if trend == "Bull":
+        if trend == "Bear":
             for index, currentValue in enumerate(self.indicators.stochastic_7):
                 if index == 0:
                     continue
@@ -156,7 +156,7 @@ class StochasticStrategy:
             macdIsUnderSignal = self.indicators.MACD < self.indicators.signal
             macdAproved = macdWasOverSignal and macdIsUnderSignal
         
-        elif trend == "Bear":
+        elif trend == "Bull":
             for index, currentValue in enumerate(self.indicators.stochastic_7):
                 if index == 0:
                     continue
