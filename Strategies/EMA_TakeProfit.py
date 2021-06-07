@@ -12,7 +12,7 @@ class EMA_TakeProfit:
         self.takeProfitPrice = None
         self.currentPrice = None
         self.indicators = None
-        self.codeName = "EMA_TProfit_{}_{}".format(gammaBull,gammaBear)
+        self.codeName = "EMA_TP_{}_{}".format(gammaBull,gammaBear)
         self.response = {}
     
     def execute(self, indicators, price, wallet):
