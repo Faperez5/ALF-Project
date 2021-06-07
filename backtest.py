@@ -131,7 +131,7 @@ class Backtest:
     def manageAfterExchange(self):
         self.operationInformation["CryptoAfterOperation"] = self.wallet["crypto"]
         self.operationInformation["DolarsAfterOperation"] = self.wallet["dolars"]
-        self.operationInformation["Trend"] = self.strategy.lastOpenTendency
+        self.operationInformation["Trend"] = self.strategy.lastOpenTrend
         self.operationInformation["SopLoss"] = self.strategy.stopLoss
         self.operationInformation["TakeProfit"] = self.strategy.takeProfitPrice
         self.operationInformation["Exposition"] = self.exposition
@@ -143,6 +143,7 @@ class Backtest:
         self.operationInformation["minimalLowestPrice"] = self.indicators.minimalLowestPrice
         self.operationInformation["maximalHighestPrice"] = self.indicators.maximalHighestPrice
         self.operationInformation["ATR"] = self.indicators.ATR
+        self.operationInformation["Stochastic"] = self.indicators.stochastic
         self.operationsRepository.append(self.operationInformation)
         self.operationInformation = {}
         self.exposition = 0

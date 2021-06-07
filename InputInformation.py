@@ -1,4 +1,5 @@
 from Strategies.EMA_TakeProfit import EMA_TakeProfit
+from Strategies.StochasticStrategy import StochasticStrategy
 
 class InputInformation:
 
@@ -6,7 +7,7 @@ class InputInformation:
         ## ConectionManager Inputs ##
         self.coinSymbol ="adausdt"
         self.timeInterval = '1m'
-        self.strategy = EMA_TakeProfit(0.5)
+        self.strategy = EMA_TakeProfit(gammaBull=1, gammaBear = 0.5)
 
         ## Backtest Inputs ##
         self.backtestTimeIntervalList = ["15m"]
@@ -16,7 +17,9 @@ class InputInformation:
         self.fee = 0.001
         self.cryptoList = ['ethusdt']
         self.minDollarsToTradeInBinance = 10
-        self.listOfStrategies = [  EMA_TakeProfit(1) , EMA_TakeProfit(0.5)]
+        self.listOfStrategies = [   ]
+        self.listOfStrategies = [ StochasticStrategy(gammaBull=1, gammaBear = 0.5 , kBull =1 , kBear = 1),
+                                    EMA_TakeProfit(gammaBull=1, gammaBear = 0.5)]
 
         
 
