@@ -85,7 +85,7 @@ class HybridStrategy:
             goodExitFound = takeProfitActivated and EMA10IsUnderEMA20 and EMA10WasOverEMA20
         elif trend == "Bear":
             EMA10IsOverEMA20 = self.indicators.EMA10 > self.indicators.EMA20
-            EMA10WasUnderEMA20 = self.lastEMA20 < self.lastEMA10
+            EMA10WasUnderEMA20 = self.lastEMA20 > self.lastEMA10
             goodExitFound = takeProfitActivated and EMA10IsOverEMA20 and EMA10WasUnderEMA20
 
         if stopLossActivated or goodExitFound:

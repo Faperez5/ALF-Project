@@ -12,11 +12,11 @@ class InputInformation:
 
         ## Backtest Inputs ##
         self.backtestTimeIntervalList = ["15m"]
-        self.initialDate = 'enero 17, 2021 '
+        self.initialDate = 'may 01, 2021 '
         self.finalDate = 'today'
         self.initialDolars = 100
         self.fee = 0.001
-        self.cryptoList = ['btcusdt']
+        self.cryptoList = ['adaeth']
         self.minDollarsToTradeInBinance = 10
         self.listOfStrategies = [ StochasticStrategy(gammaBull=1, gammaBear = 0.5 , kBull =1 , kBear = 1),
                                     HybridStrategy(gammaBull=1, gammaBear = 0.5 , kBull =1 , kBear = 1),
