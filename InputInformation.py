@@ -4,7 +4,9 @@ class InputInformation:
 
     def __init__(self):
         ## ConectionManager Inputs ##
-        self.coinSymbol ="ethusdt"
+        self.firstCoin ="eth"
+        self.secondCoin ="usdt"
+        self.coinSymbol = self.firstCoin + self.secondCoin
         self.timeInterval = '1m'
         self.strategy = EMA_TakeProfit(0.5)
         self.isSimulation = True
