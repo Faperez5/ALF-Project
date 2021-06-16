@@ -1,10 +1,11 @@
 from MarketData import MarketData
 from InputInformation import InputInformation
 from MarketIndicators import MarketIndicators
-
+from binance.exceptions import BinanceAPIException, BinanceOrderException
 import json
 import websocket
 from datetime import datetime
+from binance.enums import *
 
 class ConectionManager:
 
@@ -42,8 +43,8 @@ class ConectionManager:
         firstCoinName = self.inputInformation.firstCoin.upper()
         secondCoinName = self.inputInformation.secondCoin.upper()
 
-        self.wallet = {firstCoinName: self.getCurrencyInWallet(firstCoinName, balances),
-                        secondCoinName: self.getCurrencyInWallet(secondCoinName, balances),}
+        self.wallet = {'cypto': self.getCurrencyInWallet(firstCoinName, balances),
+                        'dolars': self.getCurrencyInWallet(secondCoinName, balances)}
         
     def getCurrencyInWallet(self,currencyName, balances):
         for currency in balances:
@@ -68,7 +69,7 @@ class ConectionManager:
 
     def manageNewCandle(self, newCandle):
         print("\nNew Candle")
-        print(newCandle)
+        #print(newCandle)
         self.marketData.lastClosedCandle = newCandle
         self.currentPrice = float(newCandle['c'])
         self.updateIndicators(newCandle)
@@ -89,12 +90,14 @@ class ConectionManager:
         print("\nClosed conection")
     
     def executeTradeLogic(self):
-        print(self.indicators)
+        #print(self.indicators)
         print(self.wallet)
-        print(self.currentPrice)
+        #print(self.currentPrice)
         instruction = self.strategy.execute(self.indicators, self.currentPrice, self.wallet)
+        print(instruction)
         if instruction['operation']== "Buy" :
             self.pushBuyOrder(instruction)
+
         elif instruction['operation']== "Sell" :
             self.pushSellOrder(instruction)
         else:
@@ -103,14 +106,22 @@ class ConectionManager:
     def pushBuyOrder(self, instruction):
         symbol=self.inputInformation.coinSymbol.upper()
         quantity = instruction['dolarsToSell']
-        buyOrder = self.client.create_test_order(symbol, side='BUY', type='MARKET', quantity = quantity)
-        print(buyOrder)
-    
+        try:
+            buyOrder = self.client.create_order(symbol = symbol, side='BUY', type='MARKET', quantity = quantity)
+            print("Compramos !!!")
+            print(buyOrder)
+        except Exception as e:
+            print(e)
+
     def pushSellOrder(self, instruction):
         symbol=self.inputInformation.coinSymbol.upper()
         quantity = instruction['cryptoToSell']
-        sellOrder = self.client.create_test_order(symbol, side='SELL', type='MARKET', quantity = quantity)
-        print(sellOrder)
+        try:
+            sellOrder = self.client.create_order(symbol = symbol, side='SELL', type='MARKET', quantity = quantity)
+            print("Vendimos !!!")
+            print(sellOrder)
+        except Exception as e:
+            print(e)
 
 
 
