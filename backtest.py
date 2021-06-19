@@ -23,6 +23,8 @@ class Backtest:
         self.exposition = 0
         self.wallet = {"dolars": self.inputInformation.initialDolars, "crypto": 0}
         self.allHistoricalCandles = pd.DataFrame()
+        self.strategySummary = {}
+        self.strategySummariesRepository = []
         self.operationInformation = {}
         self.operationsRepository = []
         self.tradesRepository = []
@@ -63,9 +65,18 @@ class Backtest:
     def executeBacktestForDifferentStrategy(self):
         for strategy in self.inputInformation.listOfStrategies:
             self.strategy = strategy
+            self.intializeStrategySummary()
             self.executeHistoricalBacktest()
             self.addTradesFromCurrentStrategy()
             self.resetEnvironment()
+
+    def intializeStrategySummary(self):
+        self.strategySummary["Strategy"] = self.strategy.codeName
+        self.strategySummary["Coin"] = self.coinSymbol
+        self.strategySummary["TimeInterval"] = self.timeInterval
+        self.strategySummary["InitialPrice"] = None
+        self.strategySummary["InitialDolars"] = self.wallet["dolars"]
+        self.strategySummary["InitialCrypto"] = self.wallet["crypto"]
 
     def executeHistoricalBacktest(self):
         print("Strategy: {} | Coin: {} |  Time interval: {}".format(self.strategy.codeName, self.coinSymbol,self.timeInterval)) 
@@ -73,6 +84,8 @@ class Backtest:
             if candleCount <  self.warmUpDataLength * self.candlesUntilWeCanTrade:
                 self.lastCandle = newCandle
                 continue
+            if self.strategySummary["InitialPrice"] == None:
+                self.strategySummary["InitialPrice"] = float(newCandle["open"])
             revealedCandlesSoFar = self.allHistoricalCandles[:candleCount]
             closePrices = revealedCandlesSoFar['close'].astype('float')
             lowestPrices = revealedCandlesSoFar['low'].astype('float')
@@ -118,7 +131,7 @@ class Backtest:
     def manageAfterExchange(self):
         self.operationInformation["CryptoAfterOperation"] = self.wallet["crypto"]
         self.operationInformation["DolarsAfterOperation"] = self.wallet["dolars"]
-        self.operationInformation["Trend"] = self.strategy.lastOpenTendency
+        self.operationInformation["Trend"] = self.strategy.lastOpenTrend
         self.operationInformation["SopLoss"] = self.strategy.stopLoss
         self.operationInformation["TakeProfit"] = self.strategy.takeProfitPrice
         self.operationInformation["Exposition"] = self.exposition
@@ -130,9 +143,11 @@ class Backtest:
         self.operationInformation["minimalLowestPrice"] = self.indicators.minimalLowestPrice
         self.operationInformation["maximalHighestPrice"] = self.indicators.maximalHighestPrice
         self.operationInformation["ATR"] = self.indicators.ATR
+        self.operationInformation["Stochastic"] = self.indicators.stochastic
         self.operationsRepository.append(self.operationInformation)
         self.operationInformation = {}
         self.exposition = 0
+
 
     def addTradesFromCurrentStrategy(self):
         operationsCount = len(self.operationsRepository)
@@ -143,12 +158,12 @@ class Backtest:
             closeOperation = self.operationsRepository[2* tradeIndex + 1]
             if openOperation["Operation"] == "Buy":
                 buy = openOperation
-                sell = openOperation
+                sell = closeOperation
             else:
                 buy = closeOperation
                 sell = openOperation
             trade["OpenDate"] = openOperation["Date"]
-            trade["CloseDate"] = openOperation["Date"]
+            trade["CloseDate"] = closeOperation["Date"]
             trade["BuyPrice"] = buy["Price"]
             trade["SellPrice"] = sell["Price"]
             trade["OperationType"] = openOperation["Operation"] + closeOperation["Operation"]
@@ -172,8 +187,9 @@ class Backtest:
             trade["TimeIntervalinMinutes"] = self.timeInterval
             trade["CryptoUsed"] = self.coinSymbol
             self.saveTradeInformations(trade)
+        self.updateStrategySummary()
         operations = pd.DataFrame(self.operationsRepository)  
-        operations.to_excel(self.writer, sheet_name="{}_{}_{}".format(self.strategy.codeName,self.coinSymbol,self.timeInterval))
+        operations.to_excel(self.writer, sheet_name="{}".format(self.strategy.codeName))
         self.operationsRepository = []
     
     def calculateWinner(self,profit):
@@ -188,6 +204,36 @@ class Backtest:
                                                                                             round(trade["NetProfitCrypto"],3),
                                                                                             trade["Exposition"]))
     
+    def updateStrategySummary(self):
+        self.strategySummary["FinalPrice"] = self.currentPrice
+        self.strategySummary["FinalDolars"] = self.wallet["dolars"]
+        self.strategySummary["FinalCrypto"] = self.wallet["crypto"]
+        self.strategySummary["OperationsCount"] = len(self.operationsRepository)
+        self.strategySummary["WinRate"] = None
+        self.strategySummary["ExpositionMean"] = None
+        self.strategySummary["HoldBenchmark"] = (self.strategySummary["FinalPrice"] - self.strategySummary["InitialPrice"]) / self.strategySummary["InitialPrice"]
+        self.strategySummary["Profit_%_Dolars"] = (self.strategySummary["FinalDolars"] + self.strategySummary["FinalCrypto"] * self.strategySummary["FinalPrice"] - self.strategySummary["InitialDolars"] - self.strategySummary["InitialCrypto"]* self.strategySummary["InitialPrice"]) / self.strategySummary["InitialDolars"]
+        self.strategySummary["Profit_%_Crypto"] = (self.strategySummary["FinalCrypto"] + self.strategySummary["FinalDolars"] / self.strategySummary["FinalPrice"] - self.strategySummary["InitialCrypto"] - self.strategySummary["InitialDolars"] / self.strategySummary["InitialPrice"]) / (self.strategySummary["InitialDolars"] / self.strategySummary["InitialPrice"])
+        expositionSum = 0
+        winners = 0
+        trades = 0
+        for iteration, operation in enumerate(self.operationsRepository):
+            expositionSum += operation["Exposition"]
+            if iteration % 2 == 0:
+                continue
+            trades += 1
+            dolarsBefore = self.operationsRepository[iteration-1]["DolarsBeforeOperation"] + self.operationsRepository[iteration-1]["CryptoBeforeOperation"] * self.operationsRepository[iteration-1]["Price"]
+            dolarsAfter = self.operationsRepository[iteration]["DolarsBeforeOperation"] + self.operationsRepository[iteration]["CryptoBeforeOperation"] * self.operationsRepository[iteration]["Price"]
+            profit = dolarsAfter - dolarsBefore
+            winners += self.calculateWinner(profit)
+        if trades > 0:
+            self.strategySummary["WinRate"] = winners/trades
+
+        if self.strategySummary["OperationsCount"] > 0:
+            self.strategySummary["ExpositionMean"] = expositionSum / len(self.operationsRepository)
+        
+        self.strategySummariesRepository.append(self.strategySummary)
+        
     def sell(self):
         self.manageBeforeExchange()
         self.wallet["crypto"] -= self.strategyInstructions["cryptoToSell"]
@@ -205,10 +251,13 @@ class Backtest:
         self.wallet = {"dolars": self.inputInformation.initialDolars, "crypto": 0}
         self.strategy.resetEnvironment()
         self.operationInformation = {}
+        self.strategySummary = {}
     
     def exportResults(self):
         backtestResults = pd.DataFrame(self.tradesRepository)
+        summaryResults =pd.DataFrame(self.strategySummariesRepository)
         backtestResults.to_excel(self.writer, sheet_name="Trades")
+        summaryResults.to_excel(self.writer, sheet_name="Summary")
         self.writer.save()
 
 backtest = Backtest()
