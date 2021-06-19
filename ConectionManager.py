@@ -90,11 +90,7 @@ class ConectionManager:
         print("\nClosed conection")
     
     def executeTradeLogic(self):
-        #print(self.indicators)
-        print(self.wallet)
-        #print(self.currentPrice)
         instruction = self.strategy.execute(self.indicators, self.currentPrice, self.wallet)
-        print(instruction)
         if instruction['operation']== "Buy" :
             self.pushBuyOrder(instruction)
 
