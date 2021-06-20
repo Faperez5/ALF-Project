@@ -1,4 +1,4 @@
-from ApiKeyInformation import apiKey,secretKey
+from ApiKeyInformation import *
 from InputInformation import InputInformation
 
 from binance.client import Client
@@ -9,14 +9,21 @@ class MarketData:
 
     def __init__(self):
         self.inputInformation = InputInformation()
-        self.client = Client(api_key=apiKey,api_secret=secretKey)
         self.historicalData = pd.DataFrame()
         self.closingPrices = pd.DataFrame()
         self.lowestPrices = pd.DataFrame()
         self.highestPrices = pd.DataFrame()
         self.lastClosedCandle = {}
+        self.chooseClient()
         self.updateHistoricalData()
         self.setInitialClosingPrices()
+    
+    def chooseClient(self):
+        if not self.inputInformation.isSimulation:
+            self.client = Client(api_key=apiKey,api_secret=secretKey)
+        else:
+            self.client = Client(api_key=test_apiKey,api_secret=test_secretKey)
+            self.client.API_URL = 'https://testnet.binance.vision/api'
 
     def updateHistoricalData(self):
         candles=self.client.get_klines(symbol=self.inputInformation.coinSymbol.upper(), 
