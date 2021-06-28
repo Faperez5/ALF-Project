@@ -1,3 +1,4 @@
+from binance.client import Client
 from MarketData import MarketData
 from InputInformation import InputInformation
 from MarketIndicators import MarketIndicators
@@ -17,8 +18,8 @@ class ConectionManager:
         self.client = self.marketData.client
         self.closingPrices = self.marketData.closingPrices
         self.currentPrice = self.closingPrices[-1]
-
         self.setWebSocket()
+        
 
     def setWebSocket(self):
         source = self.getSocketSource()
@@ -36,10 +37,11 @@ class ConectionManager:
             socketSource = "wss://stream.binance.com:9443/ws/{}@kline_{}".format(self.inputInformation.coinSymbol,
                                                                                     self.inputInformation.timeInterval)
         return socketSource
-        
+
             
     def updateWallet(self):
         balances = self.client.get_account()['balances']
+
         firstCoinName = self.inputInformation.firstCoin.upper()
         secondCoinName = self.inputInformation.secondCoin.upper()
 
@@ -49,6 +51,8 @@ class ConectionManager:
     def getCurrencyInWallet(self,currencyName, balances):
         for currency in balances:
             if currency['asset'] == currencyName:
+                print('currency:',currencyName)
+                print('quantity:',float(currency['free']))
                 return float(currency['free'])
         print("Not found currency: " + currencyName)
 
