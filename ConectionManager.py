@@ -19,6 +19,7 @@ class ConectionManager:
         self.closingPrices = self.marketData.closingPrices
         self.currentPrice = self.closingPrices[-1]
         self.setWebSocket()
+        self.updateWallet()
         
 
     def setWebSocket(self):
@@ -41,7 +42,6 @@ class ConectionManager:
             
     def updateWallet(self):
         balances = self.client.get_account()['balances']
-
         firstCoinName = self.inputInformation.firstCoin.upper()
         secondCoinName = self.inputInformation.secondCoin.upper()
 
@@ -51,8 +51,7 @@ class ConectionManager:
     def getCurrencyInWallet(self,currencyName, balances):
         for currency in balances:
             if currency['asset'] == currencyName:
-                print('currency:',currencyName)
-                print('quantity:',float(currency['free']))
+                print(' {} quantity: {}'.format(currencyName,float(currency['free'])))
                 return float(currency['free'])
         print("Not found currency: " + currencyName)
 
@@ -105,7 +104,7 @@ class ConectionManager:
 
     def pushBuyOrder(self, instruction):
         symbol=self.inputInformation.coinSymbol.upper()
-        quantity = instruction['dolarsToSell']
+        quantity = instruction['dolarsToSell']/self.currentPrice * 0.99 
         side='BUY'
         self.fireMarketOrder(symbol, side ,quantity)
         
