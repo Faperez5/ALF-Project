@@ -19,7 +19,7 @@ class ConectionManager:
         self.closingPrices = self.marketData.closingPrices
         self.currentPrice = self.closingPrices[-1]
         self.setWebSocket()
-        self.updateWallet()
+        
         
 
     def setWebSocket(self):
@@ -60,6 +60,7 @@ class ConectionManager:
 
     def on_open(self,ws):
         print("\nOpened conection")
+        self.updateWallet()
 
     def on_message(self, ws, message):
         jsonMessage = json.loads(message)
@@ -104,7 +105,7 @@ class ConectionManager:
 
     def pushBuyOrder(self, instruction):
         symbol=self.inputInformation.coinSymbol.upper()
-        quantity = instruction['dolarsToSell']/self.currentPrice * 0.99 
+        quantity = instruction['dolarsToSell']/self.currentPrice  
         side='BUY'
         self.fireMarketOrder(symbol, side ,quantity)
         
