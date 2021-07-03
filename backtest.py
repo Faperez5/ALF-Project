@@ -189,7 +189,7 @@ class Backtest:
             self.saveTradeInformations(trade)
         self.updateStrategySummary()
         operations = pd.DataFrame(self.operationsRepository)  
-        operations.to_excel(self.writer, sheet_name="{}_{}_{}".format(self.strategy.codeName,self.coinSymbol,self.timeInterval))
+        operations.to_excel(self.writer, sheet_name="{}".format(self.strategy.codeName))
         self.operationsRepository = []
     
     def calculateWinner(self,profit):

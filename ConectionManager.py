@@ -1,31 +1,59 @@
-import InputInformation
-import MarketData
-import MarketIndicators
-
+from MarketData import MarketData
+from InputInformation import InputInformation
+from MarketIndicators import MarketIndicators
+from binance.exceptions import BinanceAPIException, BinanceOrderException
 import json
 import websocket
-import pandas as pd
 from datetime import datetime
+from binance.enums import *
 
 class ConectionManager:
 
     def __init__(self):
         self.inputInformation = InputInformation()
-        self.strategy = self.inputInformation.strategy
         self.marketData = MarketData()
         self.indicators = MarketIndicators(self.marketData)
-        self.collectedCandles = self.marketData.closingPrices
-        self.indicators.updateAllIndicators(self.collectedCandles, self.marketData.lowestPrices, self.marketData.highestPrices)
-        self.socketSource = "wss://stream.binance.com:9443/ws/{}@kline_{}".format(self.inputInformation.coinSymbol,
-                                                                                 self.inputInformation.timeInterval)
-        self.ws = websocket.WebSocketApp(self.socketSource,
+        self.strategy = self.inputInformation.strategy
+        self.client = self.marketData.client
+        self.closingPrices = self.marketData.closingPrices
+        self.currentPrice = self.closingPrices[-1]
+
+        self.setWebSocket()
+
+    def setWebSocket(self):
+        source = self.getSocketSource()
+        self.ws = websocket.WebSocketApp(source,
                     on_message = lambda ws,msg: self.on_message(ws, msg),
                     on_error   = lambda ws,msg: self.on_error(ws, msg),
                     on_close   = lambda ws:     self.on_close(ws),
                     on_open    = lambda ws:     self.on_open(ws))
 
+    def getSocketSource(self):
+        if self.inputInformation.isSimulation:
+            socketSource = "wss://testnet.binance.vision/ws/{}@kline_{}".format(self.inputInformation.coinSymbol,
+                                                                                 self.inputInformation.timeInterval)
+        else:
+            socketSource = "wss://stream.binance.com:9443/ws/{}@kline_{}".format(self.inputInformation.coinSymbol,
+                                                                                    self.inputInformation.timeInterval)
+        return socketSource
+        
+            
+    def updateWallet(self):
+        balances = self.client.get_account()['balances']
+        firstCoinName = self.inputInformation.firstCoin.upper()
+        secondCoinName = self.inputInformation.secondCoin.upper()
+
+        self.wallet = {'cypto': self.getCurrencyInWallet(firstCoinName, balances),
+                        'dolars': self.getCurrencyInWallet(secondCoinName, balances)}
+        
+    def getCurrencyInWallet(self,currencyName, balances):
+        for currency in balances:
+            if currency['asset'] == currencyName:
+                return float(currency['free'])
+        print("Not found currency: " + currencyName)
+
     def on_error(self, ws, error):
-        print(error)
+        print("Error in connection: \n", error)
 
     def on_open(self,ws):
         print("\nOpened conection")
@@ -33,44 +61,62 @@ class ConectionManager:
     def on_message(self, ws, message):
         jsonMessage = json.loads(message)
         newCandle = jsonMessage['k']
+        candleIsClosed = newCandle['x']
+        if candleIsClosed == False :
+            return
         self.manageNewCandle(newCandle)
         self.executeTradeLogic()
 
-    def manageNewCandle(self,newCandle):
-        candleIsClosed = newCandle['x']
-        if candleIsClosed == True :
-            print("\nNew Candle")
-            self.marketData.lastClosedCandle = newCandle
-            closePrice = float(newCandle['c'])
-            lowestPrice = float(newCandle['l'])
-            highestPrice = float(newCandle['h'])
-            timeofClose = newCandle['T']
-            readableDate=datetime.fromtimestamp(int(timeofClose+1)/1000)
-            self.collectedCandles.loc[readableDate] = closePrice
-            self.marketData.lowestPrices.loc[readableDate] = lowestPrice
-            self.marketData.highestPrices.loc[readableDate] = highestPrice
-            self.indicators.updateAllIndicators(self.collectedCandles,self.marketData.lowestPrices,self.marketData.highestPrices)
-            print(self.indicators)
+    def manageNewCandle(self, newCandle):
+        print("\nNew Candle")
+        #print(newCandle)
+        self.marketData.lastClosedCandle = newCandle
+        self.currentPrice = float(newCandle['c'])
+        self.updateIndicators(newCandle)
+        self.updateWallet()
+    
+    def updateIndicators(self, newCandle):
+        closePrice = float(newCandle['c'])
+        lowestPrice = float(newCandle['l'])
+        highestPrice = float(newCandle['h'])
+        timeofClose = newCandle['T']
+        readableDate = datetime.fromtimestamp(int(timeofClose+1)/1000)
+        self.closingPrices.loc[readableDate] = closePrice
+        self.marketData.lowestPrices.loc[readableDate] = lowestPrice
+        self.marketData.highestPrices.loc[readableDate] = highestPrice
+        self.indicators.updateAllIndicators(self.closingPrices,self.marketData.lowestPrices,self.marketData.highestPrices)
 
-        
     def on_close(self, ws):
         print("\nClosed conection")
     
     def executeTradeLogic(self):
-        lastLowestPrice = self.marketData.lastClosedCandle['l']
-        if self.strategy.isPriceUnderStopLoss(lastLowestPrice,self.indicators):
-            print('### STOP LOSS: SELL ALL ###')
+        instruction = self.strategy.execute(self.indicators, self.currentPrice, self.wallet)
+        if instruction['operation']== "Buy" :
+            self.pushBuyOrder(instruction)
 
-        elif self.strategy.shouldItBuy(self.indicators) == True :
-            print('###ALF HAS BOUGHT {}###'.format(self.inputInformation.coinSymbol.upper()[0:3]))
-            print("Date of purchase: {}".format(self.collectedCandles.index[-1]))
-            #TO DO: execute operation with Binance Client
-            self.strategy.hasAlreadyBought = True
+        elif instruction['operation']== "Sell" :
+            self.pushSellOrder(instruction)
+        else:
+            print('No transaction')
 
-        elif self.strategy.shouldItSell(self.indicators) == True :
-            print('###ALF HAS SOLD {}###'.format(self.inputInformation.coinSymbol.upper()[0:3]))
-            print("Date of sale: {}".format(self.collectedCandles.index[-1]))
-            #TO DO: execute operation with Binance Client
-            self.strategy.hasAlreadyBought = False
+    def pushBuyOrder(self, instruction):
+        symbol=self.inputInformation.coinSymbol.upper()
+        quantity = instruction['dolarsToSell']
+        side='BUY'
+        self.fireMarketOrder(symbol, side ,quantity)
+        
 
+    def fireMarketOrder(self, symbol, side ,quantity):
+        try:
+            order = self.client.create_order(symbol = symbol, side = side, type = 'MARKET', quantity = quantity)
+            print(order)
+        except Exception as exeption:
+            print(exeption)
+        
+
+    def pushSellOrder(self, instruction):
+        symbol=self.inputInformation.coinSymbol.upper()
+        quantity = instruction['cryptoToSell']
+        side='SELL'
+        self.fireMarketOrder(symbol, side ,quantity)
 
