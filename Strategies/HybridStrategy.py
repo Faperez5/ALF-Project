@@ -16,7 +16,7 @@ class HybridStrategy:
         self.takeProfitPrice = None
         self.currentPrice = None
         self.indicators = None
-        self.codeName = "Hybrid_{}_{}_{}_{}".format(gammaBull,gammaBear,kBull,kBear)
+        self.codeName = "Hybrid"
         self.response = {}
     
     def execute(self, indicators, price, wallet):
@@ -84,9 +84,7 @@ class HybridStrategy:
             EMA10WasOverEMA20 = self.lastEMA20 < self.lastEMA10
             goodExitFound = takeProfitActivated and EMA10IsUnderEMA20 and EMA10WasOverEMA20
         elif trend == "Bear":
-            EMA10IsOverEMA20 = self.indicators.EMA10 > self.indicators.EMA20
-            EMA10WasUnderEMA20 = self.lastEMA20 > self.lastEMA10
-            goodExitFound = takeProfitActivated and EMA10IsOverEMA20 and EMA10WasUnderEMA20
+            goodExitFound = takeProfitActivated
 
         if stopLossActivated or goodExitFound:
             return True
@@ -132,9 +130,7 @@ class HybridStrategy:
             self.openBearTrade(wallet)
     
     def closeBearTrade(self, wallet):
-        EMA10IsOverEMA20 = self.indicators.EMA10 > self.indicators.EMA20
-        EMA10WasUnderEMA20 = self.lastEMA20 > self.lastEMA10
-        shouldCloseTrade = EMA10IsOverEMA20 and EMA10WasUnderEMA20
+        shouldCloseTrade = self.isEnterCriteriaMet(trend = "Bull")
         if not shouldCloseTrade:
             return
         self.provideTradeInformation(wallet,  operation = "Buy")
@@ -143,9 +139,7 @@ class HybridStrategy:
         self.resetTradeParams()
     
     def openBearTrade(self, wallet):
-        EMA10IsUnderEMA20 = self.indicators.EMA10 < self.indicators.EMA20
-        EMA10WasOverEMA20 = self.lastEMA20 < self.lastEMA10
-        shouldOpen = EMA10IsUnderEMA20 and EMA10WasOverEMA20
+        shouldOpen = self.isEnterCriteriaMet(trend = "Bear")
         if not shouldOpen:
             return
         sellPrice = self.currentPrice
@@ -158,19 +152,12 @@ class HybridStrategy:
     
     def isEnterCriteriaMet(self, trend):
         bullLimit = 20
-        bearLimit = 80
         stochasticAproved = False
         macdAproved = False
         if trend == "Bear":
-            for index, currentValue in enumerate(self.indicators.stochastic_7):
-                if index == 0:
-                    continue
-                lastValue = self.indicators.stochastic_7[index-1]
-                if lastValue > bearLimit and currentValue <= bearLimit:
-                    stochasticAproved = True
-            macdWasOverSignal = self.lastMACD > self.lastSignal
-            macdIsUnderSignal = self.indicators.MACD < self.indicators.signal
-            macdAproved = macdWasOverSignal and macdIsUnderSignal
+            EMA10IsUnderEMA20 = self.indicators.EMA10 < self.indicators.EMA20
+            EMA10WasOverEMA20 = self.lastEMA20 < self.lastEMA10
+            return EMA10IsUnderEMA20 and EMA10WasOverEMA20
         
         elif trend == "Bull":
             for index, currentValue in enumerate(self.indicators.stochastic_7):

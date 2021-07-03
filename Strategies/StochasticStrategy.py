@@ -16,7 +16,7 @@ class StochasticStrategy:
         self.takeProfitPrice = None
         self.currentPrice = None
         self.indicators = None
-        self.codeName = "Stoch_{}_{}_{}_{}".format(gammaBull,gammaBear,kBull,kBear)
+        self.codeName = "Stoch"
         self.response = {}
     
     def execute(self, indicators, price, wallet):
