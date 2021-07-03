@@ -96,10 +96,14 @@ class ConectionManager:
     def executeTradeLogic(self):
         instruction = self.strategy.execute(self.indicators, self.currentPrice, self.wallet)
         if instruction['operation']== "Buy" :
+            print('ALF WILL TRY TO BY')
             self.pushBuyOrder(instruction)
+            print('SUCCESS ALF BOUGHT')
 
         elif instruction['operation']== "Sell" :
+            print('ALF WILL TRY TO SELL')
             self.pushSellOrder(instruction)
+            print('SUCCESS ALF SOLD')
         else:
             print('No transaction')
 

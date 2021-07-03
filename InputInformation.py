@@ -8,7 +8,7 @@ class InputInformation:
         self.firstCoin ="ada"
         self.secondCoin ="usdt"
         self.coinSymbol = self.firstCoin + self.secondCoin
-        self.timeInterval = '5m'
+        self.timeInterval = '3m'
         self.strategy = EMA_TakeProfit(gammaBull=0.9, gammaBear = 0.5) 
         self.isSimulation = False
         self.coinstoTrade = 100
