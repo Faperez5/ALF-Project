@@ -5,10 +5,10 @@ class InputInformation:
 
     def __init__(self):
         ## ConectionManager Inputs ##
-        self.firstCoin ="ada"
+        self.firstCoin ="eth"
         self.secondCoin ="usdt"
         self.coinSymbol = self.firstCoin + self.secondCoin
-        self.timeInterval = '3m'
+        self.timeInterval = '15m'
         self.strategy = EMA_TakeProfit(gammaBull=0.9, gammaBear = 0.5) 
         self.isSimulation = False
         self.coinstoTrade = 100

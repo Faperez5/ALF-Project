@@ -109,22 +109,21 @@ class ConectionManager:
 
     def pushBuyOrder(self, instruction):
         symbol=self.inputInformation.coinSymbol.upper()
-        quantity = instruction['dolarsToSell']/self.currentPrice  
+        quantity = instruction['dolarsToSell']  
         side='BUY'
-        self.fireMarketOrder(symbol, side ,quantity)
-        
-
-    def fireMarketOrder(self, symbol, side ,quantity):
         try:
-            order = self.client.create_order(symbol = symbol, side = side, type = 'MARKET', quantity = quantity)
+            order = self.client.create_order(symbol = symbol, side = side, type = 'MARKET', quoteOrderQty = quantity)
             print(order)
         except Exception as exeption:
-            print(exeption)
-        
+            print(exeption)        
+               
 
     def pushSellOrder(self, instruction):
         symbol=self.inputInformation.coinSymbol.upper()
         quantity = instruction['cryptoToSell']
         side='SELL'
-        self.fireMarketOrder(symbol, side ,quantity)
-
+        try:
+            order = self.client.create_order(symbol = symbol, side = side, type = 'MARKET', quantity = quantity)
+            print(order)
+        except Exception as exeption:
+            print(exeption)
