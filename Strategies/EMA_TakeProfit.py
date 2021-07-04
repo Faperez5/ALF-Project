@@ -1,8 +1,10 @@
 class EMA_TakeProfit:
 
-    def __init__(self, gammaBull, gammaBear):
-        self.gammaBull = gammaBull
-        self.gammaBear = gammaBear
+    def __init__(self):
+        self.gammaBull = 0.85
+        self.gammaBear = 0.6
+        self.kBull = 1.35
+        self.kBear = 1.4
         self.isFirstTrade = True
         self.isTradeOpen = False
         self.lastEMA10 = None
@@ -126,7 +128,7 @@ class EMA_TakeProfit:
         if not shouldOpen:
             return
         sellPrice = self.currentPrice
-        self.stopLoss = self.indicators.maximalHighestPrice + self.indicators.ATR
+        self.stopLoss = self.indicators.maximalHighestPrice + self.kBear * self.indicators.ATR
         self.takeProfitPrice = (1 + self.gammaBear) * sellPrice - self.gammaBear * self.stopLoss
         self.provideTradeInformation(wallet,  operation = "Sell")
         self.lastOpenTrend = "Bear"
@@ -146,7 +148,7 @@ class EMA_TakeProfit:
         if not shouldOpen:
             return
         buyPrice = self.currentPrice
-        self.stopLoss = self.indicators.minimalLowestPrice - self.indicators.ATR
+        self.stopLoss = self.indicators.minimalLowestPrice -  self.kBull * self.indicators.ATR
         self.takeProfitPrice = (1 + self.gammaBull) * buyPrice - self.gammaBull * self.stopLoss
         self.provideTradeInformation(wallet,  operation = "Buy")
         self.lastOpenTrend = "Bull"

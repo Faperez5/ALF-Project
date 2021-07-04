@@ -1,10 +1,10 @@
 class StochasticStrategy:
 
-    def __init__(self, gammaBull, gammaBear, kBull, kBear):
-        self.gammaBull = gammaBull
-        self.gammaBear = gammaBear
-        self.kBull = kBull
-        self.kBear = kBear
+    def __init__(self):
+        self.gammaBull = 0.9
+        self.gammaBear = 0.5
+        self.kBull = 1.4
+        self.kBear = 1.4
         self.isFirstTrade = True
         self.isTradeOpen = False
         self.lastEMA10 = None
