@@ -1,3 +1,4 @@
+from binance.client import Client
 from MarketData import MarketData
 from InputInformation import InputInformation
 from MarketIndicators import MarketIndicators
@@ -17,8 +18,9 @@ class ConectionManager:
         self.client = self.marketData.client
         self.closingPrices = self.marketData.closingPrices
         self.currentPrice = self.closingPrices[-1]
-
         self.setWebSocket()
+        
+        
 
     def setWebSocket(self):
         source = self.getSocketSource()
@@ -36,7 +38,7 @@ class ConectionManager:
             socketSource = "wss://stream.binance.com:9443/ws/{}@kline_{}".format(self.inputInformation.coinSymbol,
                                                                                     self.inputInformation.timeInterval)
         return socketSource
-        
+
             
     def updateWallet(self):
         balances = self.client.get_account()['balances']
@@ -49,6 +51,7 @@ class ConectionManager:
     def getCurrencyInWallet(self,currencyName, balances):
         for currency in balances:
             if currency['asset'] == currencyName:
+                print(' {} quantity: {}'.format(currencyName,float(currency['free'])))
                 return float(currency['free'])
         print("Not found currency: " + currencyName)
 
@@ -57,6 +60,7 @@ class ConectionManager:
 
     def on_open(self,ws):
         print("\nOpened conection")
+        self.updateWallet()
 
     def on_message(self, ws, message):
         jsonMessage = json.loads(message)
@@ -92,31 +96,34 @@ class ConectionManager:
     def executeTradeLogic(self):
         instruction = self.strategy.execute(self.indicators, self.currentPrice, self.wallet)
         if instruction['operation']== "Buy" :
+            print('ALF WILL TRY TO BUY')
             self.pushBuyOrder(instruction)
+            print('SUCCESS ALF BOUGHT')
 
         elif instruction['operation']== "Sell" :
+            print('ALF WILL TRY TO SELL')
             self.pushSellOrder(instruction)
+            print('SUCCESS ALF SOLD')
         else:
             print('No transaction')
 
     def pushBuyOrder(self, instruction):
         symbol=self.inputInformation.coinSymbol.upper()
-        quantity = instruction['dolarsToSell']
+        quantity = instruction['dolarsToSell']  
         side='BUY'
-        self.fireMarketOrder(symbol, side ,quantity)
-        
-
-    def fireMarketOrder(self, symbol, side ,quantity):
         try:
-            order = self.client.create_order(symbol = symbol, side = side, type = 'MARKET', quantity = quantity)
+            order = self.client.create_order(symbol = symbol, side = side, type = 'MARKET', quoteOrderQty = quantity)
             print(order)
         except Exception as exeption:
-            print(exeption)
-        
+            print(exeption)        
+               
 
     def pushSellOrder(self, instruction):
         symbol=self.inputInformation.coinSymbol.upper()
         quantity = instruction['cryptoToSell']
         side='SELL'
-        self.fireMarketOrder(symbol, side ,quantity)
-
+        try:
+            order = self.client.create_order(symbol = symbol, side = side, type = 'MARKET', quantity = quantity)
+            print(order)
+        except Exception as exeption:
+            print(exeption)
