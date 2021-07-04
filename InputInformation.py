@@ -6,7 +6,7 @@ class InputInformation:
 
     def __init__(self):
         ## ConectionManager Inputs ##
-        self.firstCoin ="btc"
+        self.firstCoin ="eth"
         self.secondCoin ="usdt"
         self.coinSymbol = self.firstCoin + self.secondCoin
         self.timeInterval = '1m'
@@ -20,7 +20,7 @@ class InputInformation:
         self.finalDate = 'junio 17, 2021'
         self.initialDolars = 100
         self.fee = 0.001
-        self.cryptoList = ['ethusdt']
+        self.cryptoList = ['adausdt']
         self.minDollarsToTradeInBinance = 10
         self.listOfStrategies = [ StochasticStrategy(),
                                     HybridStrategy(),
