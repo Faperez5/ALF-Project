@@ -15,14 +15,13 @@ class InputInformation:
 
         ## Backtest Inputs ##
         self.backtestTimeIntervalList = ["15m"]
-        self.initialDate = 'april 01, 2021 '
-        self.finalDate = 'april 25, 2021'
+        self.initialDate = 'June 10, 2021 '
+        self.finalDate = 'June 19, 2021'
         self.initialDolars = 100
         self.fee = 0.001
         self.cryptoList = ['adausdt']
         self.minDollarsToTradeInBinance = 10
-        self.listOfStrategies = [ StochasticStrategy(gammaBull=0.9, gammaBear = 0.5 , kBull =1.4 , kBear = 1.4),
-                                    EMA_TakeProfit(gammaBull=1, gammaBear = 0.5)]
+        self.listOfStrategies = [ StochasticStrategy(gammaBull=0.9, gammaBear = 0.5 , kBull =1.4 , kBear = 1.4), EMA_TakeProfit(gammaBull=0.9, gammaBear = 0.5) ]
 
 
 

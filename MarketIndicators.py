@@ -1,4 +1,4 @@
-import talib
+import ta
 
 class MarketIndicators:
 
@@ -48,30 +48,31 @@ class MarketIndicators:
 
     def calculateRSI(self,recentPrices):
         periodsConsidered = 14
-        rsi = talib.RSI(recentPrices,periodsConsidered)[-1]
-        return rsi
+        rsi = ta.momentum.RSIIndicator(recentPrices,periodsConsidered).rsi()
+        return rsi[-1]
 
     def calculateEMA(self, recentPrices, periodsConsidered):
-        return talib.EMA(recentPrices.values, periodsConsidered)[-1]
+        ema = ta.trend.EMAIndicator(recentPrices, periodsConsidered).ema_indicator()
+        return ema[-1]
 
     def calculateMACD_Signal(self, recentPrices):
-        macd, macdsignal, _ = talib.MACD(recentPrices, fastperiod=12, slowperiod=26, signalperiod=9)
+        macdTrend = ta.trend.MACD(recentPrices, window_fast =12, window_slow =26, window_sign =9)
+        macd = macdTrend.macd()
+        macdsignal = macdTrend.macd_signal()
         return macd[-1] , macdsignal[-1]
 
     def calculateATR(self,closeProces,lowestPrices,highestPrices):
         periodsConsidered = 14
-        atr = talib.ATR(highestPrices, lowestPrices, closeProces, periodsConsidered)[-1]
-        return atr
+        atr = ta.volatility.AverageTrueRange(highestPrices, lowestPrices, closeProces, periodsConsidered).average_true_range()
+        return atr[-1]
     
     def calculateStochastic(self,closeProces,lowestPrices,highestPrices):
-        stochK, stochD = talib.STOCH(highestPrices, lowestPrices, closeProces,
-                                fastk_period=14, slowk_period=1, slowd_period=3)
-        return stochD[-1]
+        return self.calculate_k_Stochastics( 1 , closeProces ,lowestPrices, highestPrices)
 
     def calculate_k_Stochastics(self, k , closeProces,lowestPrices,highestPrices):
-        stochK, stochD = talib.STOCH(highestPrices, lowestPrices, closeProces,
-                                fastk_period=14, slowk_period=1, slowd_period=3)
-        return stochD[-k:]
+        stoch = ta.momentum.stoch_signal(highestPrices, lowestPrices, closeProces,
+                                window=14,  smooth_window=3)
+        return stoch[-k:]
 
     def calculateRecentLowestPrice(self,lowestPrices):
         periodsConsidered = 14
