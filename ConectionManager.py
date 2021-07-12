@@ -3,6 +3,7 @@ from MarketData import MarketData
 from InputInformation import InputInformation
 from MarketIndicators import MarketIndicators
 from binance.exceptions import BinanceAPIException, BinanceOrderException
+import sys
 import json
 import websocket
 from datetime import datetime
@@ -41,12 +42,18 @@ class ConectionManager:
 
             
     def updateWallet(self):
-        balances = self.client.get_account()['balances']
-        firstCoinName = self.inputInformation.firstCoin.upper()
-        secondCoinName = self.inputInformation.secondCoin.upper()
+        try:
+            balances = self.client.get_account()['balances']
+            firstCoinName = self.inputInformation.firstCoin.upper()
+            secondCoinName = self.inputInformation.secondCoin.upper()
 
-        self.wallet = {'cypto': self.getCurrencyInWallet(firstCoinName, balances),
-                        'dolars': self.getCurrencyInWallet(secondCoinName, balances)}
+            self.wallet = {'cypto': self.getCurrencyInWallet(firstCoinName, balances),
+                            'dolars': self.getCurrencyInWallet(secondCoinName, balances)}
+        except:
+            error  = sys.exc_info()[0]
+            print("Wallet error", error)
+            
+
         
     def getCurrencyInWallet(self,currencyName, balances):
         for currency in balances:
@@ -61,8 +68,17 @@ class ConectionManager:
     def on_open(self,ws):
         print("\nOpened conection")
         self.updateWallet()
+        
+        
 
     def on_message(self, ws, message):
+        try: 
+            self.processMessage(message)
+        except:
+            error  = sys.exc_info()[0]
+            print("on_message error: ", error)
+
+    def processMessage(self, message):
         jsonMessage = json.loads(message)
         newCandle = jsonMessage['k']
         candleIsClosed = newCandle['x']
@@ -95,15 +111,15 @@ class ConectionManager:
     
     def executeTradeLogic(self):
         instruction = self.strategy.execute(self.indicators, self.currentPrice, self.wallet)
+        print("Instructions: ", instruction)
         if instruction['operation']== "Buy" :
             print('ALF WILL TRY TO BUY')
             self.pushBuyOrder(instruction)
-            print('SUCCESS ALF BOUGHT')
-
+            
         elif instruction['operation']== "Sell" :
             print('ALF WILL TRY TO SELL')
             self.pushSellOrder(instruction)
-            print('SUCCESS ALF SOLD')
+            
         else:
             print('No transaction')
 
@@ -114,8 +130,11 @@ class ConectionManager:
         try:
             order = self.client.create_order(symbol = symbol, side = side, type = 'MARKET', quoteOrderQty = quantity)
             print(order)
-        except Exception as exeption:
-            print(exeption)        
+            
+            print('SUCCESS ALF BOUGHT')
+        except:
+            error  = sys.exc_info()[0]
+            print("pushBuyOrder", error)       
                
 
     def pushSellOrder(self, instruction):
@@ -125,5 +144,7 @@ class ConectionManager:
         try:
             order = self.client.create_order(symbol = symbol, side = side, type = 'MARKET', quantity = quantity)
             print(order)
-        except Exception as exeption:
-            print(exeption)
+            print('SUCCESS ALF SOLD')
+        except:
+            error  = sys.exc_info()[0]
+            print("pushSellOrder error: ", error)

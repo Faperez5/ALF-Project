@@ -1,15 +1,16 @@
 from Strategies.EMA_TakeProfit import EMA_TakeProfit
 from Strategies.StochasticStrategy import StochasticStrategy
+from Strategies.DumbRSI import DumbRSI
 
 class InputInformation:
 
     def __init__(self):
         ## ConectionManager Inputs ##
-        self.firstCoin ="eth"
+        self.firstCoin ="ada"
         self.secondCoin ="usdt"
         self.coinSymbol = self.firstCoin + self.secondCoin
-        self.timeInterval = '15m'
-        self.strategy = EMA_TakeProfit(gammaBull=0.9, gammaBear = 0.5) 
+        self.timeInterval = '1m'
+        self.strategy = DumbRSI() 
         self.isSimulation = False
         self.coinstoTrade = 100
 
