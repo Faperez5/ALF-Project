@@ -162,7 +162,7 @@ class OutputCoordinator:
             extendedTrade = trade
             cryptoOnCurrentTrade = (1- self.fee) * trade["DolarsBeforeOperation"] / trade["BuyPrice"]
             extendedTrade["CryptoOnLastTrade"] = cryptoOnLastTrade
-            extendedTrade["CryptoOnCurrentTrade"] = cryptoOnLastTrade
+            extendedTrade["CryptoOnCurrentTrade"] = cryptoOnCurrentTrade
             extendedTrade["NetProfitCrypto"] = cryptoOnCurrentTrade - cryptoOnLastTrade
             extendedTrade["PercentageProfitCrypto"] = extendedTrade["NetProfitCrypto"] / cryptoOnLastTrade
             repositoryOfExtendedTrades.append(extendedTrade)
