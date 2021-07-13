@@ -1,9 +1,12 @@
-class DumbRSI:
+class Momentum_RSI:
 
     def __init__(self):
         self.currentPrice = None
         self.indicators = None
-        self.codeName = "Dumb_RSI"
+        self.codeName = "Momentum_RSI"
+        self.lastOpenTrend = None
+        self.stopLoss = None
+        self.takeProfitPrice = None
         self.response = {}
     
     def execute(self, indicators, price, wallet):
@@ -24,8 +27,8 @@ class DumbRSI:
         return "dolars"
 
     def setNewResponse(self, indicators, wallet, currentCurrency):
-        upperLimit = 70
-        lowerLimit = 30
+        upperLimit = 55
+        lowerLimit = 45
 
         if indicators.RSI < upperLimit and indicators.RSI > lowerLimit:
             return

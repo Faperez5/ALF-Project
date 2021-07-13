@@ -2,6 +2,7 @@ from binance.client import Client
 from MarketData import MarketData
 from InputInformation import InputInformation
 from MarketIndicators import MarketIndicators
+from GoogleSheet import GoogleSheet
 from binance.exceptions import BinanceAPIException, BinanceOrderException
 import sys
 import json
@@ -12,6 +13,7 @@ from binance.enums import *
 class ConectionManager:
 
     def __init__(self):
+        self.googleSheet = GoogleSheet()
         self.inputInformation = InputInformation()
         self.marketData = MarketData()
         self.indicators = MarketIndicators(self.marketData)
@@ -19,9 +21,7 @@ class ConectionManager:
         self.client = self.marketData.client
         self.closingPrices = self.marketData.closingPrices
         self.currentPrice = self.closingPrices[-1]
-        self.setWebSocket()
-        
-        
+        self.setWebSocket()    
 
     def setWebSocket(self):
         source = self.getSocketSource()
@@ -47,36 +47,38 @@ class ConectionManager:
             firstCoinName = self.inputInformation.firstCoin.upper()
             secondCoinName = self.inputInformation.secondCoin.upper()
 
-            self.wallet = {'cypto': self.getCurrencyInWallet(firstCoinName, balances),
+            self.wallet = {'crypto': self.getCurrencyInWallet(firstCoinName, balances),
                             'dolars': self.getCurrencyInWallet(secondCoinName, balances)}
+            message = 'wallet: {}'.format(self.wallet)
+            self.googleSheet.addLog(message)
         except:
             error  = sys.exc_info()[0]
-            print("Wallet error", error)
-            
-
+            message ="Wallet error: {}".format(error)
+            self.googleSheet.addLog(message)
         
     def getCurrencyInWallet(self,currencyName, balances):
         for currency in balances:
             if currency['asset'] == currencyName:
-                print(' {} quantity: {}'.format(currencyName,float(currency['free'])))
                 return float(currency['free'])
-        print("Not found currency: " + currencyName)
+        message = "Not found currency: {}".format(currencyName)
+        self.googleSheet.addLog(message)
 
     def on_error(self, ws, error):
-        print("Error in connection: \n", error)
+        message = "Error in connection: {}".format(error)
+        self.googleSheet.addLog(message)
 
     def on_open(self,ws):
-        print("\nOpened conection")
+        message = "Opened conection"
+        self.googleSheet.addLog(message)
         self.updateWallet()
-        
-        
-
+    
     def on_message(self, ws, message):
         try: 
             self.processMessage(message)
         except:
             error  = sys.exc_info()[0]
-            print("on_message error: ", error)
+            message = "on_message error: {}".format(error)
+            self.googleSheet.addLog(message)
 
     def processMessage(self, message):
         jsonMessage = json.loads(message)
@@ -88,8 +90,8 @@ class ConectionManager:
         self.executeTradeLogic()
 
     def manageNewCandle(self, newCandle):
-        print("\nNew Candle")
-        #print(newCandle)
+        message = "New Candle: {}".format(newCandle)
+        self.googleSheet.addLog(message)
         self.marketData.lastClosedCandle = newCandle
         self.currentPrice = float(newCandle['c'])
         self.updateIndicators(newCandle)
@@ -105,19 +107,22 @@ class ConectionManager:
         self.marketData.lowestPrices.loc[readableDate] = lowestPrice
         self.marketData.highestPrices.loc[readableDate] = highestPrice
         self.indicators.updateAllIndicators(self.closingPrices,self.marketData.lowestPrices,self.marketData.highestPrices)
+        message = "RSI: {}".format(self.indicators.RSI)
+        self.googleSheet.addLog(message)
+
 
     def on_close(self, ws):
-        print("\nClosed conection")
+        message = "Closed conection"
+        self.googleSheet.addLog(message)
     
     def executeTradeLogic(self):
         instruction = self.strategy.execute(self.indicators, self.currentPrice, self.wallet)
-        print("Instructions: ", instruction)
+        message = "Instruction: {}".format(instruction)
+        self.googleSheet.addLog(message)
         if instruction['operation']== "Buy" :
-            print('ALF WILL TRY TO BUY')
             self.pushBuyOrder(instruction)
             
         elif instruction['operation']== "Sell" :
-            print('ALF WILL TRY TO SELL')
             self.pushSellOrder(instruction)
             
         else:
@@ -127,24 +132,33 @@ class ConectionManager:
         symbol=self.inputInformation.coinSymbol.upper()
         quantity = instruction['dolarsToSell']  
         side='BUY'
+        message = "ALF is trying to buy"
+        self.googleSheet.addLog(message)
         try:
             order = self.client.create_order(symbol = symbol, side = side, type = 'MARKET', quoteOrderQty = quantity)
-            print(order)
+            self.googleSheet.addOperation(order, self.currentPrice)
+            message = "Alf has bought !!! {}".format(order)
+            self.googleSheet.addLog(message)
             
-            print('SUCCESS ALF BOUGHT')
+            
         except:
             error  = sys.exc_info()[0]
-            print("pushBuyOrder", error)       
+            message = "pushBuyOrder {}".format(error)
+            self.googleSheet.addLog(message)
                
 
     def pushSellOrder(self, instruction):
         symbol=self.inputInformation.coinSymbol.upper()
         quantity = instruction['cryptoToSell']
         side='SELL'
+        message = "ALF is trying to sell"
+        self.googleSheet.addLog(message)
         try:
             order = self.client.create_order(symbol = symbol, side = side, type = 'MARKET', quantity = quantity)
-            print(order)
-            print('SUCCESS ALF SOLD')
+            self.googleSheet.addOperation(order, self.currentPrice)
+            message = "Alf has sold !!! {}".format(order)
+            self.googleSheet.addLog(message)
         except:
             error  = sys.exc_info()[0]
-            print("pushSellOrder error: ", error)
+            message = "pushSellOrder {}".format(error)
+            self.googleSheet.addLog(message)
