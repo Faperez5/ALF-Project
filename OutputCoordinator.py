@@ -54,7 +54,7 @@ class OutputCoordinator:
         self.operationInformation["Stochastic"] = indicators.stochastic
         self.operationsRepository.append(self.operationInformation)
         self.operationInformation = {}
-        self.exposition = 0
+        
     
     def accountStrategyTrades(self, strategy, timeInterval, coinSymbol, finalPrice, wallet):
         self.addTradesFromCurrentStrategy(strategy, timeInterval, coinSymbol)

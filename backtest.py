@@ -107,12 +107,14 @@ class Backtest:
         self.wallet["dolars"] -= self.strategyInstructions["dolarsToSell"]
         self.wallet["crypto"] += (self.strategyInstructions["dolarsToSell"] / self.currentPrice)*(1-self.inputInformation.fee) 
         self.outputCoordinator.manageAfterExchange(self.wallet, self.indicators, self.strategy, self.exposition)
+        self.exposition = 0
 
     def sell(self):
         self.outputCoordinator.manageBeforeExchange(self.wallet, self.lastCandle, self.currentPrice, self.strategyInstructions)
         self.wallet["crypto"] -= self.strategyInstructions["cryptoToSell"]
         self.wallet["dolars"] += self.strategyInstructions["cryptoToSell"] * self.currentPrice * (1-self.inputInformation.fee)
         self.outputCoordinator.manageAfterExchange(self.wallet, self.indicators, self.strategy, self.exposition)
+        self.exposition = 0
         self.checkIfBadTradingLimitMet()
 
     def checkIfBadTradingLimitMet(self):
