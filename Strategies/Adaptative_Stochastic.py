@@ -15,7 +15,7 @@ class Adaptative_Stochastic:
         self.stopLoss = None
         self.step =  None
         self.currentPrice = None
-        self.takeProfitPrice = 0
+        self.takeProfitPrice = None
         self.indicators = None
         self.codeName = "AdaptStoch_{}_{}_{}_{}".format(NBull,NBear,MBull,MBear)
         self.response = {}
@@ -79,6 +79,7 @@ class Adaptative_Stochastic:
 
         stopLossActivated = self.priceBeatsStopLoss()
         if stopLossActivated :
+            self.takeProfitPrice = self.step
             return True
         return False
 
