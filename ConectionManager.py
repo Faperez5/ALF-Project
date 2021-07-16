@@ -107,8 +107,6 @@ class ConectionManager:
         self.marketData.lowestPrices.loc[readableDate] = lowestPrice
         self.marketData.highestPrices.loc[readableDate] = highestPrice
         self.indicators.updateAllIndicators(self.closingPrices,self.marketData.lowestPrices,self.marketData.highestPrices)
-        message = "RSI: {}".format(self.indicators.RSI)
-        self.googleSheet.addLog(message)
 
 
     def on_close(self, ws):
