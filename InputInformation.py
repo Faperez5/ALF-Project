@@ -21,7 +21,7 @@ class InputInformation:
         self.fee = 0.001
         self.cryptoList = ['adausdt']
         self.minDollarsToTradeInBinance = 10
-        self.listOfStrategies = [ StochasticStrategy(gammaBull=0.9, gammaBear = 0.5 , kBull =1.4 , kBear = 1.4), EMA_TakeProfit(gammaBull=0.9, gammaBear = 0.5) ]
+        self.listOfStrategies = [ StochasticStrategy(gammaBull=0.9, gammaBear = 0.5 , kBull =1.4 , kBear = 1.4)]
 
 
 

@@ -40,7 +40,7 @@ class OutputCoordinator:
         self.operationInformation["DolarsAfterOperation"] = wallet["dolars"]
         self.operationInformation["Trend"] = strategy.lastOpenTrend
         self.operationInformation["Strategy"] = strategy.codeName
-        self.operationInformation["SopLoss"] = strategy.stopLoss
+        self.operationInformation["StopLoss"] = strategy.stopLoss
         self.operationInformation["TakeProfit"] = strategy.takeProfitPrice
         self.operationInformation["Exposition"] = exposition
         self.operationInformation["RSI"] = indicators.RSI
