@@ -7,7 +7,7 @@ class InputInformation:
 
     def __init__(self):
         ## ConectionManager Inputs ##
-        self.firstCoin ="ada"
+        self.firstCoin ="eth"
         self.secondCoin ="usdt"
         self.coinSymbol = self.firstCoin + self.secondCoin
         self.timeInterval = '1m'

@@ -27,8 +27,8 @@ class Momentum_RSI:
         return "dolars"
 
     def setNewResponse(self, indicators, wallet, currentCurrency):
-        upperLimit = 55
-        lowerLimit = 45
+        upperLimit = 70
+        lowerLimit = 30
 
         if indicators.RSI < upperLimit and indicators.RSI > lowerLimit:
             return
