@@ -132,7 +132,7 @@ class Backtest:
         self.operationInformation["CryptoAfterOperation"] = self.wallet["crypto"]
         self.operationInformation["DolarsAfterOperation"] = self.wallet["dolars"]
         self.operationInformation["Trend"] = self.strategy.lastOpenTrend
-        self.operationInformation["SopLoss"] = self.strategy.stopLoss
+        self.operationInformation["StopLoss"] = self.strategy.stopLoss
         self.operationInformation["TakeProfit"] = self.strategy.takeProfitPrice
         self.operationInformation["Exposition"] = self.exposition
         self.operationInformation["RSI"] = self.indicators.RSI
