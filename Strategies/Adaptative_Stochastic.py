@@ -146,43 +146,9 @@ class Adaptative_Stochastic:
         buyPrice = self.currentPrice 
         self.stopLoss = buyPrice -self.NBear * self.indicators.ATR 
 
-    def isEnterCriteriaMet(self, trend):
-        bullLimit = 20
-        bearLimit = 80
-        stochasticAproved = False
-        macdAproved = False
-        if trend == "Bear":
-            if self.stopLoss!=None and self.currentPrice <= self.stopLoss:
-                return True
-            for index, currentValue in enumerate(self.indicators.stochastic_7):
-                if index == 0:
-                    continue
-                lastValue = self.indicators.stochastic_7[index-1]
-                if lastValue > bearLimit and currentValue <= bearLimit:
-                    stochasticAproved = True
-            macdWasOverSignal = self.lastMACD > self.lastSignal
-            macdIsUnderSignal = self.indicators.MACD < self.indicators.signal
-            macdAproved = macdWasOverSignal and macdIsUnderSignal
-        
-        elif trend == "Bull":
-            if self.stopLoss!=None and self.currentPrice >= self.stopLoss:
-                return True
-            for index, currentValue in enumerate(self.indicators.stochastic_7):
-                if index == 0:
-                    continue
-                lastValue = self.indicators.stochastic_7[index-1]
-                if lastValue < bullLimit and currentValue >= bullLimit:
-                    stochasticAproved = True
-            macdWasUnderSignal = self.lastMACD < self.lastSignal
-            macdIsOverSignal = self.indicators.MACD > self.indicators.signal
-            macdAproved = macdWasUnderSignal and macdIsOverSignal
-        
-        if stochasticAproved and macdAproved:
-            return True
-        return False
-
     def openBearTrade(self, wallet):
         shouldOpen = self.isEnterCriteriaMet(trend = "Bear")
+        
         if not shouldOpen:
             return
         sellPrice = self.currentPrice 
@@ -192,7 +158,8 @@ class Adaptative_Stochastic:
         self.lastOpenTrend = "Bear"
         self.isTradeOpen = True
         self.updateLastIndicators()
-                
+
+
     def executeBull(self, wallet):
         if self.lastOpenTrend == "Bull":
             self.openBullTrade(wallet)
@@ -221,6 +188,48 @@ class Adaptative_Stochastic:
         self.resetTradeParams()
         sellPrice = self.currentPrice
         self.stopLoss = sellPrice + self.NBull * self.indicators.ATR
+
+
+    def isEnterCriteriaMet(self, trend):
+        bullLimit = 20
+        bearLimit = 80
+        stochasticAproved = False
+        macdAproved = False
+        if trend == "Bear":
+            if self.stopLoss != None:
+                if self.currentPrice <= self.stopLoss:
+                    return True
+            for index, currentValue in enumerate(self.indicators.stochastic_7):
+                if index == 0:
+                    continue
+                lastValue = self.indicators.stochastic_7[index-1]
+                if lastValue > bearLimit and currentValue <= bearLimit:
+                    stochasticAproved = True
+            macdWasOverSignal = self.lastMACD > self.lastSignal
+            macdIsUnderSignal = self.indicators.MACD < self.indicators.signal
+            macdAproved = macdWasOverSignal and macdIsUnderSignal
+        
+        elif trend == "Bull":
+            if self.stopLoss != None:
+                if self.currentPrice >= self.stopLoss:
+                    return True
+            for index, currentValue in enumerate(self.indicators.stochastic_7):
+                if index == 0:
+                    continue
+                lastValue = self.indicators.stochastic_7[index-1]
+                if lastValue < bullLimit and currentValue >= bullLimit:
+                    stochasticAproved = True
+            macdWasUnderSignal = self.lastMACD < self.lastSignal
+            macdIsOverSignal = self.indicators.MACD > self.indicators.signal
+            macdAproved = macdWasUnderSignal and macdIsOverSignal
+        
+        if stochasticAproved and macdAproved:
+            return True
+        return False
+
+
+                
+
  
     def resetTradeParams(self):
         self.stopLoss = None

@@ -106,7 +106,38 @@ class Backtest:
         self.outputCoordinator.manageBeforeExchange(self.wallet, self.lastCandle, self.currentPrice, self.strategyInstructions)
         self.wallet["dolars"] -= self.strategyInstructions["dolarsToSell"]
         self.wallet["crypto"] += (self.strategyInstructions["dolarsToSell"] / self.currentPrice)*(1-self.inputInformation.fee) 
+<<<<<<< HEAD
         self.outputCoordinator.manageAfterExchange(self.wallet, self.indicators, self.strategy, self.exposition)
+=======
+        self.manageAfterExchange()
+
+    def manageBeforeExchange(self):
+        dateOfBuy = self.lastCandle["close_time"]
+        dateFormatted = dateparser.parse(str(dateOfBuy))
+        self.operationInformation["Date"] = dateFormatted
+        self.operationInformation["Price"] = self.currentPrice
+        self.operationInformation["DolarsBeforeOperation"]  = self.wallet["dolars"]
+        self.operationInformation["CryptoBeforeOperation"]  = self.wallet["crypto"]
+            
+    def manageAfterExchange(self):
+        self.operationInformation["CryptoAfterOperation"] = self.wallet["crypto"]
+        self.operationInformation["DolarsAfterOperation"] = self.wallet["dolars"]
+        self.operationInformation["Trend"] = self.strategy.lastOpenTrend
+        self.operationInformation["StopLoss"] = self.strategy.stopLoss
+        self.operationInformation["TakeProfit"] = self.strategy.takeProfitPrice
+        self.operationInformation["Exposition"] = self.exposition
+        self.operationInformation["RSI"] = self.indicators.RSI
+        self.operationInformation["EMA10"] = self.indicators.EMA10
+        self.operationInformation["EMA20"] = self.indicators.EMA20
+        self.operationInformation["EMA200"] = self.indicators.EMA200
+        self.operationInformation["MACD"] = self.indicators.MACD
+        self.operationInformation["minimalLowestPrice"] = self.indicators.minimalLowestPrice
+        self.operationInformation["maximalHighestPrice"] = self.indicators.maximalHighestPrice
+        self.operationInformation["ATR"] = self.indicators.ATR
+        self.operationInformation["Stochastic"] = self.indicators.stochastic
+        self.operationsRepository.append(self.operationInformation)
+        self.operationInformation = {}
+>>>>>>> 7eeb338 (added changes)
         self.exposition = 0
 
     def sell(self):
