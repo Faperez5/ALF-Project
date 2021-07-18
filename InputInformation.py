@@ -1,3 +1,4 @@
+from Strategies.Adaptative_Stochastic import Adaptative_Stochastic
 from Strategies.EMA_TakeProfit import EMA_TakeProfit
 from Strategies.StochasticStrategy import StochasticStrategy
 from Strategies.HybridStrategy import HybridStrategy
@@ -22,9 +23,7 @@ class InputInformation:
         self.fee = 0.001
         self.cryptoList = ['adausdt']
         self.minDollarsToTradeInBinance = 10
-        self.listOfStrategies = [ StochasticStrategy(),
-                                    HybridStrategy(),
-                                    EMA_TakeProfit()]
+        self.listOfStrategies = [ Adaptative_Stochastic(NBull=1,NBear=1,MBull=1,MBear=1)]
 
 
 
