@@ -107,11 +107,11 @@ class Adaptative_Stochastic:
     
     def updateStopStep(self,tendency):
         if tendency == 'Bear':
-            self.stopLoss = self.NBear * self.indicators.ATR + self.currentPrice
+            self.stopLoss = self.currentPrice + self.NBear * self.indicators.ATR 
             self.step = self.currentPrice - self.MBear*self.indicators.ATR
         else:
-            self.stopLoss = self.NBear * self.indicators.ATR + self.currentPrice
-            self.step = self.currentPrice - self.MBear*self.indicators.ATR
+            self.stopLoss = self.currentPrice - self.NBull * self.indicators.ATR 
+            self.step = self.currentPrice + self.MBull*self.indicators.ATR
     
     def provideTradeInformation(self, wallet, operation):
         self.response["trade"] = True
@@ -152,8 +152,8 @@ class Adaptative_Stochastic:
         if not shouldOpen:
             return
         sellPrice = self.currentPrice 
-        self.stopLoss = self.NBear * self.indicators.ATR + sellPrice
-        self.step = sellPrice - self.MBear*self.indicators.ATR
+        self.stopLoss = sellPrice + self.NBear * self.indicators.ATR 
+        self.step = sellPrice - self.MBear * self.indicators.ATR
         self.provideTradeInformation(wallet,  operation = "Sell")
         self.lastOpenTrend = "Bear"
         self.isTradeOpen = True
