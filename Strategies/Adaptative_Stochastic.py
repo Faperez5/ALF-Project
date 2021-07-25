@@ -48,7 +48,6 @@ class Adaptative_Stochastic:
             self.lastOpenTrend = "Bull"
         else:
             self.lastOpenTrend = "Bear"
-        self.isTradeOpen = False
         self.updateLastIndicators()
         self.isFirstTrade = False
     
@@ -87,9 +86,13 @@ class Adaptative_Stochastic:
 
         if self.stopLoss < self.step:
             if self.currentPrice <= self.stopLoss:
+                print('salida por stoploss bull')
+                self.isTradeOpen = False
                 return True
         else:
             if self.currentPrice >= self.stopLoss:
+                print('salida por stoploss bear')
+                self.isTradeOpen = False
                 return True
         return False
 
@@ -102,9 +105,6 @@ class Adaptative_Stochastic:
             if self.currentPrice <= self.step:
                 self.updateStopStep("Bear")
                 
-        
-        
-    
     def updateStopStep(self,tendency):
         if tendency == 'Bear':
             self.stopLoss = self.currentPrice + self.NBear * self.indicators.ATR 
@@ -143,17 +143,16 @@ class Adaptative_Stochastic:
         self.updateLastIndicators()
         self.lastOpenTrend = "Bear"
         self.resetTradeParams()
-        buyPrice = self.currentPrice 
-        self.stopLoss = buyPrice -self.NBear * self.indicators.ATR 
+        self.stopLoss = self.currentPrice - self.NBear * self.indicators.ATR
+        self.isTradeOpen = False
+        print('cambio tendencia a bear')
+        
 
     def openBearTrade(self, wallet):
         shouldOpen = self.isEnterCriteriaMet(trend = "Bear")
-        
         if not shouldOpen:
-            return
-        sellPrice = self.currentPrice 
-        self.stopLoss = sellPrice + self.NBear * self.indicators.ATR 
-        self.step = sellPrice - self.MBear * self.indicators.ATR
+            return 
+        self.updateStopStep('Bear')
         self.provideTradeInformation(wallet,  operation = "Sell")
         self.lastOpenTrend = "Bear"
         self.isTradeOpen = True
@@ -170,14 +169,12 @@ class Adaptative_Stochastic:
         shouldOpen = self.isEnterCriteriaMet(trend = "Bull")
         if not shouldOpen:
             return
-        buyPrice = self.currentPrice
-        self.step =  buyPrice + self.MBull * self.indicators.ATR
-        self.stopLoss = buyPrice - self.NBull * self.indicators.ATR 
+        self.updateStopStep('Bull') 
         self.provideTradeInformation(wallet,  operation = "Buy")
         self.lastOpenTrend = "Bull"
         self.isTradeOpen = True
         self.updateLastIndicators()
-
+        
     def closeBullTrade(self, wallet):
         shouldCloseTrade = self.isEnterCriteriaMet(trend = "Bear")
         if not shouldCloseTrade:
@@ -186,9 +183,9 @@ class Adaptative_Stochastic:
         self.updateLastIndicators()
         self.lastOpenTrend = "Bull"
         self.resetTradeParams()
-        sellPrice = self.currentPrice
-        self.stopLoss = sellPrice + self.NBull * self.indicators.ATR
-
+        self.stopLoss = self.currentPrice + self.NBull * self.indicators.ATR
+        self.isTradeOpen = False
+        print('cambio tendencia a bull')
 
     def isEnterCriteriaMet(self, trend):
         bullLimit = 20
@@ -198,6 +195,7 @@ class Adaptative_Stochastic:
         if trend == "Bear":
             if self.stopLoss != None:
                 if self.currentPrice <= self.stopLoss:
+                    print('stoploss change tendency bear')
                     return True
             for index, currentValue in enumerate(self.indicators.stochastic_7):
                 if index == 0:
@@ -209,9 +207,11 @@ class Adaptative_Stochastic:
             macdIsUnderSignal = self.indicators.MACD < self.indicators.signal
             macdAproved = macdWasOverSignal and macdIsUnderSignal
         
+        
         elif trend == "Bull":
             if self.stopLoss != None:
                 if self.currentPrice >= self.stopLoss:
+                    print('stoploss change tendency bull')
                     return True
             for index, currentValue in enumerate(self.indicators.stochastic_7):
                 if index == 0:
@@ -222,15 +222,12 @@ class Adaptative_Stochastic:
             macdWasUnderSignal = self.lastMACD < self.lastSignal
             macdIsOverSignal = self.indicators.MACD > self.indicators.signal
             macdAproved = macdWasUnderSignal and macdIsOverSignal
-        
+            
         if stochasticAproved and macdAproved:
+            print('indicator signal')
             return True
         return False
 
-
-                
-
- 
     def resetTradeParams(self):
         self.stopLoss = None
         self.step = None

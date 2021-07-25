@@ -17,15 +17,18 @@ class InputInformation:
 
         ## Backtest Inputs ##
         self.backtestTimeIntervalList = ["15m"]
-        self.initialDate = 'february 10, 2021 '
-        self.finalDate = 'june 18, 2021'
+        self.initialDate = 'may 20, 2021 '
+        self.finalDate = 'july 20, 2021'
         self.initialDolars = 100
         self.fee = 0.001
         self.cryptoList = ['ethusdt']
         self.minDollarsToTradeInBinance = 10
-        self.listOfStrategies = [ Adaptative_Stochastic(NBull=8,NBear=8,MBull=2.5,MBear=2.5),
-        Adaptative_Stochastic(NBull=5,NBear=5,MBull=5,MBear=5),
-        Adaptative_Stochastic(NBull=3,NBear=3,MBull=3,MBear=3)
+        self.listOfStrategies = [ Adaptative_Stochastic(NBull=2,NBear=2,MBull=0.3,MBear=0.3),
+        Adaptative_Stochastic(NBull=2.5,NBear=2.5,MBull=0.3,MBear=0.3),
+        Adaptative_Stochastic(NBull=3,NBear=3,MBull=0.3,MBear=0.3),
+        Adaptative_Stochastic(NBull=4,NBear=4,MBull=0.3,MBear=0.3),
+        Adaptative_Stochastic(NBull=6,NBear=6,MBull=0.3,MBear=0.3),
+        Adaptative_Stochastic(NBull=4,NBear=4,MBull=0.1,MBear=0.1)
         ]
 
 
