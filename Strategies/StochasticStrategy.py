@@ -76,7 +76,7 @@ class StochasticStrategy:
         self.resetTradeParams()
     
     def isExitCriteriaMet(self, trend):
-        stopLossActivated = self.priceBeatsStopLoss()
+        stopLossIsActivated = self.priceBeatsStopLoss()
         takeProfitActivated = self.priceBeatsTakeProfitPrice()
 
         if trend == "Bull":
@@ -88,7 +88,7 @@ class StochasticStrategy:
             EMA10WasUnderEMA20 = self.lastEMA20 > self.lastEMA10
             goodExitFound = takeProfitActivated and EMA10IsOverEMA20 and EMA10WasUnderEMA20
 
-        if stopLossActivated or goodExitFound:
+        if stopLossIsActivated or goodExitFound:
             return True
         return False
 
@@ -132,47 +132,16 @@ class StochasticStrategy:
             self.openBearTrade(wallet)
     
     def closeBearTrade(self, wallet):        
-        shouldCloseTrade = self.isEnterCriteriaMet(trend = "Bull")
+        shouldCloseTrade = self.isBullEnterCriteriaMet()
         if not shouldCloseTrade:
             return
         self.provideTradeInformation(wallet,  operation = "Buy")
         self.updateLastIndicators()
         self.lastOpenTrend = "Bear"
         self.resetTradeParams()
-    
-    def isEnterCriteriaMet(self, trend):
-        bullLimit = 20
-        bearLimit = 80
-        stochasticAproved = False
-        macdAproved = False
-        if trend == "Bear":
-            for index, currentValue in enumerate(self.indicators.stochastic_7):
-                if index == 0:
-                    continue
-                lastValue = self.indicators.stochastic_7[index-1]
-                if lastValue > bearLimit and currentValue <= bearLimit:
-                    stochasticAproved = True
-            macdWasOverSignal = self.lastMACD > self.lastSignal
-            macdIsUnderSignal = self.indicators.MACD < self.indicators.signal
-            macdAproved = macdWasOverSignal and macdIsUnderSignal
-        
-        elif trend == "Bull":
-            for index, currentValue in enumerate(self.indicators.stochastic_7):
-                if index == 0:
-                    continue
-                lastValue = self.indicators.stochastic_7[index-1]
-                if lastValue < bullLimit and currentValue >= bullLimit:
-                    stochasticAproved = True
-            macdWasUnderSignal = self.lastMACD < self.lastSignal
-            macdIsOverSignal = self.indicators.MACD > self.indicators.signal
-            macdAproved = macdWasUnderSignal and macdIsOverSignal
-        
-        if stochasticAproved and macdAproved:
-            return True
-        return False
 
     def openBearTrade(self, wallet):
-        shouldOpen = self.isEnterCriteriaMet(trend = "Bear")
+        shouldOpen = self.isBearEnterCriteriaMet()
         if not shouldOpen:
             return
         sellPrice = self.currentPrice
@@ -190,7 +159,7 @@ class StochasticStrategy:
             self.closeBullTrade(wallet)
         
     def openBullTrade(self, wallet):
-        shouldOpen = self.isEnterCriteriaMet(trend = "Bull")
+        shouldOpen = self.isBullEnterCriteriaMet()
         if not shouldOpen:
             return
         buyPrice = self.currentPrice
@@ -202,13 +171,57 @@ class StochasticStrategy:
         self.updateLastIndicators()
 
     def closeBullTrade(self, wallet):
-        shouldCloseTrade = self.isEnterCriteriaMet(trend = "Bear")
+        shouldCloseTrade = self.isBearEnterCriteriaMet()
         if not shouldCloseTrade:
             return
         self.provideTradeInformation(wallet,  operation = "Sell")
         self.updateLastIndicators()
         self.lastOpenTrend = "Bull"
         self.resetTradeParams()
+
+    def isBearEnterCriteriaMet(self):
+        bearLimit = 80
+        stochasticAproved = False
+        macdAproved = False
+
+        if self.stopLoss != None:
+            if self.currentPrice <= self.stopLoss:
+                return True
+        for index, currentValue in enumerate(self.indicators.stochastic_7):
+            if index == 0:
+                continue
+            lastValue = self.indicators.stochastic_7[index-1]
+            if lastValue > bearLimit and currentValue <= bearLimit:
+                stochasticAproved = True
+        macdWasOverSignal = self.lastMACD > self.lastSignal
+        macdIsUnderSignal = self.indicators.MACD < self.indicators.signal
+        macdAproved = macdWasOverSignal and macdIsUnderSignal
+
+        if stochasticAproved and macdAproved:
+            return True
+        return False
+
+    def isBullEnterCriteriaMet(self):
+            bullLimit = 20
+            stochasticAproved = False
+            macdAproved = False
+         
+            if self.stopLoss != None:
+                if self.currentPrice >= self.stopLoss:
+                    return True
+            for index, currentValue in enumerate(self.indicators.stochastic_7):
+                if index == 0:
+                    continue
+                lastValue = self.indicators.stochastic_7[index-1]
+                if lastValue < bullLimit and currentValue >= bullLimit:
+                    stochasticAproved = True
+            macdWasUnderSignal = self.lastMACD < self.lastSignal
+            macdIsOverSignal = self.indicators.MACD > self.indicators.signal
+            macdAproved = macdWasUnderSignal and macdIsOverSignal
+
+            if stochasticAproved and macdAproved:
+                return True
+            return False
  
     def resetTradeParams(self):
         self.stopLoss = None
