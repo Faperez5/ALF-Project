@@ -138,6 +138,7 @@ class StochasticStrategy:
         self.provideTradeInformation(wallet,  operation = "Buy")
         self.updateLastIndicators()
         self.lastOpenTrend = "Bear"
+        self.isTradeOpen = False
         self.resetTradeParams()
 
     def openBearTrade(self, wallet):
@@ -177,6 +178,7 @@ class StochasticStrategy:
         self.provideTradeInformation(wallet,  operation = "Sell")
         self.updateLastIndicators()
         self.lastOpenTrend = "Bull"
+        self.isTradeOpen = False
         self.resetTradeParams()
 
     def isBearEnterCriteriaMet(self):

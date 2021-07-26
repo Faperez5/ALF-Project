@@ -23,15 +23,8 @@ class InputInformation:
         self.fee = 0.001
         self.cryptoList = ['ethusdt']
         self.minDollarsToTradeInBinance = 10
-        self.listOfStrategies = [ Adaptative_Stochastic(NBull=2.5,NBear=2.5,MBull=1,MBear=1),
-        Adaptative_Stochastic(NBull=2.5,NBear=2.5,MBull=1.5,MBear=1.5),
-        Adaptative_Stochastic(NBull=2.5,NBear=2.5,MBull=2,MBear=2),
-        Adaptative_Stochastic(NBull=2.5,NBear=2.5,MBull=2.5,MBear=2.5),
-        Adaptative_Stochastic(NBull=2.5,NBear=2.5,MBull=3,MBear=3),
-        Adaptative_Stochastic(NBull=2.5,NBear=2.5,MBull=4,MBear=4),
-        Adaptative_Stochastic(NBull=2.5,NBear=2.5,MBull=5,MBear=5)        
+        self.listOfStrategies = [StochasticStrategy()
         ]
-
 
 
   
