@@ -194,7 +194,7 @@ class Adaptative_Stochastic:
         stochasticAproved = False
         macdAproved = False
 
-        if self.stopLoss != None:
+        if self.isStopLossSet():
             if self.currentPrice <= self.stopLoss:
                 return True
         for index, currentValue in enumerate(self.indicators.stochastic_7):
@@ -212,27 +212,33 @@ class Adaptative_Stochastic:
         return False
 
     def isBullEnterCriteriaMet(self):
-            bullLimit = 20
-            stochasticAproved = False
-            macdAproved = False
-         
-            if self.stopLoss != None:
-                if self.currentPrice >= self.stopLoss:
-                    return True
-            for index, currentValue in enumerate(self.indicators.stochastic_7):
-                if index == 0:
-                    continue
-                lastValue = self.indicators.stochastic_7[index-1]
-                if lastValue < bullLimit and currentValue >= bullLimit:
-                    stochasticAproved = True
-            macdWasUnderSignal = self.lastMACD < self.lastSignal
-            macdIsOverSignal = self.indicators.MACD > self.indicators.signal
-            macdAproved = macdWasUnderSignal and macdIsOverSignal
-
-            if stochasticAproved and macdAproved:
+        bullLimit = 20
+        stochasticAproved = False
+        macdAproved = False
+     
+        if self.isStopLossSet():
+            if self.currentPrice >= self.stopLoss:
                 return True
+        for index, currentValue in enumerate(self.indicators.stochastic_7):
+            if index == 0:
+                continue
+            lastValue = self.indicators.stochastic_7[index-1]
+            if lastValue < bullLimit and currentValue >= bullLimit:
+                stochasticAproved = True
+        macdWasUnderSignal = self.lastMACD < self.lastSignal
+        macdIsOverSignal = self.indicators.MACD > self.indicators.signal
+        macdAproved = macdWasUnderSignal and macdIsOverSignal
+
+        if stochasticAproved and macdAproved:
+            return True
+        return False
+
+    def isStopLossSet(self):
+        if self.stopLoss != None:
+            return True
+        else:
             return False
-            
+
     def resetTradeParams(self):
         self.stopLoss = None
         self.step = None
