@@ -1,5 +1,6 @@
 from Strategies.EMA_TakeProfit import EMA_TakeProfit
 from Strategies.StochasticStrategy import StochasticStrategy
+from Strategies.Momentum_RSI import Momentum_RSI
 from Strategies.HybridStrategy import HybridStrategy
 
 class InputInformation:
@@ -24,7 +25,8 @@ class InputInformation:
         self.minDollarsToTradeInBinance = 10
         self.listOfStrategies = [ StochasticStrategy(),
                                     HybridStrategy(),
-                                    EMA_TakeProfit()]
+                                    EMA_TakeProfit(),
+                                    Momentum_RSI()]
 
 
 
