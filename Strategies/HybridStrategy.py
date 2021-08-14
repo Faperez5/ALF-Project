@@ -76,7 +76,7 @@ class HybridStrategy:
         self.resetTradeParams()
     
     def isExitCriteriaMet(self, trend):
-        stopLossActivated = self.priceBeatsStopLoss()
+        stopLossIsActivated = self.priceBeatsStopLoss()
         takeProfitActivated = self.priceBeatsTakeProfitPrice()
 
         if trend == "Bull":
@@ -86,7 +86,7 @@ class HybridStrategy:
         elif trend == "Bear":
             goodExitFound = takeProfitActivated
 
-        if stopLossActivated or goodExitFound:
+        if stopLossIsActivated or goodExitFound:
             return True
         return False
 

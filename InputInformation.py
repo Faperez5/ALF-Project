@@ -1,3 +1,4 @@
+from Strategies.Adaptative_Stochastic import Adaptative_Stochastic
 from Strategies.EMA_TakeProfit import EMA_TakeProfit
 from Strategies.StochasticStrategy import StochasticStrategy
 from Strategies.Momentum_RSI import Momentum_RSI
@@ -17,16 +18,18 @@ class InputInformation:
 
         ## Backtest Inputs ##
         self.backtestTimeIntervalList = ["15m"]
-        self.initialDate = 'febrero 17, 2021 '
-        self.finalDate = 'junio 17, 2021'
+        self.initialDate = 'may 20, 2021 '
+        self.finalDate = 'july 20, 2021'
         self.initialDolars = 100
         self.fee = 0.001
-        self.cryptoList = ['adausdt']
+        self.cryptoList = ['ethusdt']
         self.minDollarsToTradeInBinance = 10
+
         self.listOfStrategies = [ StochasticStrategy(),
                                     HybridStrategy(),
                                     EMA_TakeProfit(),
                                     Momentum_RSI()]
+
 
 
 
